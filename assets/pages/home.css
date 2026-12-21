@@ -144,6 +144,9 @@
 .step__n{display:inline-block;margin-right:var(--s-3);font-family:var(--font-mono);font-size:var(--t-label-size);font-weight:500;color:var(--muted)}
 .step p{margin:var(--s-2) 0 0;font-size:var(--t-body-size);line-height:var(--t-body-line);color:var(--ink);max-width:58ch}
 .step__fig{font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* A lane with no figure: flow-stamp.js writes a whole sentence into .step__miss and the figure sentence after it drops out. */
+.step__miss{color:var(--muted)}
+.step__miss:not(:empty)+.step__ok{display:none}
 .step__go{display:inline-flex;align-items:center;min-height:24px;margin-top:var(--s-2);font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--accent)}
 .steps__frame{display:none}
 @media (min-width:768px){

@@ -73,6 +73,11 @@
     return '<div class="flow-split" id="split-' + lane.id + '" hidden><p class="flow-split__h">' + esc(lane.name) + ' by agency, top five and All other</p><ol>' + rows + '</ol></div>';
   }
 
+  /* A lane with no figure: say so, and date the newest file there was. */
+  function missingLine(lane) {
+    return 'Not in this build' + (lane.lastFile ? ' · last file ' + lane.lastFile : '');
+  }
+
   function laneItem(lane, geo, idx, lay, fmt) {
     var value = lane.missing ? '–' : fmt(lane.value, 'money');
     var o = [];
@@ -82,8 +87,8 @@
     o.push('<div class="flow-lane__band">' + band(lane, geo, idx, lay, fmt) + '</div>');
     o.push('<div class="flow-lane__value"><span class="flow-lane__v" data-figure="home.flow.' + lane.id + '" data-figure-ref="' + esc(lane.figureRef) + '"' +
       (lane.missing ? ' aria-label="no data"' : ' data-value="' + lane.value + '"') + ' data-asof="' + esc(lane.asOfISO || '') + '">' + value + '</span></div>');
-    var meta = lane.missing ? 'Not available, as of ' + esc(lane.missingAsOf || 'this build') :
-      [lane.qualifier, lane.scopeLine, lane.windowLine, 'as of ' + lane.asOfLabel].filter(Boolean).map(esc).join(' · ');
+    var meta = lane.missing ? esc(missingLine(lane)) :
+      [lane.qualifier, lane.scopeLine, lane.windowLine, lane.asOfLabel ? lane.asOfWord + ' ' + lane.asOfLabel : ''].filter(Boolean).map(esc).join(' · ');
     if (lane.ratio && !lane.missing) meta += '<br><span class="flow-lane__ratio">' + esc(lane.ratio) + '</span>';
     o.push('<p class="flow-lane__meta">' + meta + '</p>');
     o.push('<div class="flow-lane__tools">');
@@ -106,7 +111,8 @@
     model.lanes.forEach(function (l) {
       t.push('<tr><th scope="row">' + l.n + ' ' + esc(l.name) + (l.qualifier ? ', ' + esc(l.qualifier.toLowerCase()) : '') + '</th><td class="num">' +
         (l.missing ? '<span aria-label="no data">–</span>' : esc(fmt(l.value, 'money'))) + '</td><td>' + esc(l.scopeFull) + '</td><td>' +
-        esc(l.missing ? 'Not available' : l.windowLine) + '</td><td>' + esc(l.missing ? (l.missingAsOf || '–') : l.asOfLabel) + '</td></tr>');
+        esc(l.missing ? 'Not in this build' : l.windowLine) + '</td><td>' + esc(l.missing ? (l.lastFile ? 'last file ' + l.lastFile : '–') :
+          (l.asOfWord === 'through' ? 'through ' : '') + l.asOfLabel) + '</td></tr>');
     });
     t.push('</tbody>');
     model.lanes.forEach(function (l) {

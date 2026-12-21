@@ -324,7 +324,8 @@
     if (d.indexOf(id) < 0) { d.push(id); input.setAttribute('aria-describedby', d.join(' ')); }
   };
   // Stale archive: a nightly file older than its own stale_after_hours.
-  // fallbackHours applies only when the file does not publish the field.
+  // fallbackHours applies only when the file does not publish the field; text
+  // replaces the default sentence for a page that mixes nightly and live figures.
   ci.stale = function (meta, o) {
     o = o || {};
     if (!meta) return false;
@@ -334,7 +335,7 @@
     var age = (Date.now() - gen.getTime()) / 3600000;
     if (age <= limit) return false;
     ci.banner(o.slot, { stale: true, title: 'Showing the snapshot of ' + KINDS['date-utc?'](gen.toISOString().slice(0, 10)) + '.',
-      text: (o.what ? o.what + ' ' : '') + 'The latest scheduled refresh did not complete; every figure below is as of that date.' });
+      text: o.text || ((o.what ? o.what + ' ' : '') + 'The latest scheduled refresh did not complete; every figure below is as of that date.') });
     return true;
   };
 

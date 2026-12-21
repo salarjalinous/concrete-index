@@ -11,6 +11,9 @@
  * Paid are not shown. No lane is ever added to another.
  *
  *   CIFlowData.model(src, fmt, now)   pure: { lanes, disclaimer, notice }
+ *     a lane's asOfWord is 'through' when its date is the newest record
+ *     (as_of_basis 'record'), else 'as of'; a missing lane carries lastFile
+ *     (the newest file's date, or '') and missingWhy ('old' or 'absent').
  *   CIFlowData.fromSources(pc, cb)    pure: a flow.json-shaped doc from the two files
  *   CIFlowData.load(now)              browser: Promise of { doc, origin }
  */
@@ -99,6 +102,7 @@
     var cbGen = cbk.generated || (doc.meta && doc.meta.source_as_of && doc.meta.source_as_of.registered) || null;
     var cbDrop = hours(cbGen, now) > ((+cbk.drop_after_hours) || CBK_DROP_H_DEFAULT);
     var date = function (s) { return s ? fmt(String(s).slice(0, 10), 'date-utc?') : ''; };
+    var pcGen = doc.meta && doc.meta.source_as_of && doc.meta.source_as_of.awarded;
     var lanes = ORDER.map(function (id) {
       var src = byId[id] || {}, c = COPY[id], d = DEF[id];
       var v = num(src.value);
@@ -109,19 +113,26 @@
         lane.windowLine = 'stock, latest plan';
         lane.asOfLabel = src.as_of ? fmt(String(src.as_of), 'period-long?') + ' plan' : date(src.file_date || (doc.meta && doc.meta.source_as_of && doc.meta.source_as_of.awarded));
         lane.asOfISO = src.as_of || src.file_date || '';
+        lane.lastFile = date(src.file_date || pcGen);
       } else if (id === 'awarded') {
         var lo = src.window_start, hi = src.window_end_exclusive;
         lane.windowLine = lo && hi ? fmt(lo.slice(0, 7), 'ym-short') + '–' + fmt(prevMonth(hi), 'ym-short') : 'twelve full months';
         lane.asOfLabel = date(src.as_of);
         lane.asOfISO = src.as_of || '';
         lane.windowISO = lo && hi ? lo + '/' + hi : '';
+        lane.lastFile = date(pcGen);
+        // as_of_basis 'record': the date is the newest counted award (the live
+        // refresh), not the file's build stamp.
+        if (src.as_of_basis === 'record') lane.asOfWord = 'through';
       } else {
         lane.windowLine = src.fy_label || 'fiscal years in the current build';
         lane.asOfLabel = date(src.as_of);
         lane.asOfISO = src.as_of || '';
-        if (cbDrop) { lane.missing = true; lane.missingAsOf = date(cbGen); }
+        lane.lastFile = date(cbGen);
+        if (cbDrop) { lane.missing = true; if (lane.lastFile) lane.missingWhy = 'old'; }
       }
-      if (lane.missing && !lane.missingAsOf) lane.missingAsOf = lane.asOfLabel || date(doc.meta && doc.meta.generated_at);
+      lane.asOfWord = lane.asOfWord || 'as of';
+      if (lane.missing && !lane.missingWhy) lane.missingWhy = 'absent';
       if (!lane.missing && src.split_agency && src.split_agency.length) {
         var sum = src.split_agency.reduce(function (a, p) { return a + p.value; }, 0);
         if (Math.round(sum) === Math.round(v)) { lane.split = src.split_agency.map(function (p) { return { name: p.name, value: p.value }; }); lane.splitNote = null; }
