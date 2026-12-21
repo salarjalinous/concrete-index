@@ -335,7 +335,7 @@ function init(payload){
   var fyl = fyWindowLabel(state.meta);
   var fys = fyl.short || EN;
   if(fyl.long) setText('universe-fy', fyl.long);
-  setText('series-updated', gen);
+  setText('series-updated', gen.toUpperCase());
   setText('series-asof', fys);
   setText('search-cap', fys);
   document.getElementById('asof').innerHTML = 'Indexed <strong>' + fmtInt(state.all.length) + '</strong> registered construction contracts &middot; ' + esc(fys) + ' &middot; rebuilt ' + esc(gen);

@@ -294,6 +294,7 @@ test('11. TTM window at T0 and its boundary instants', () => {
 
 /* ---------- 12. Time-zone month boundary ---------- */
 test('12. identical index and windows in five time zones', () => {
+  const PRE = JSON.parse(H.readRoot('data/precomputed.json'));
   const zones = ['America/New_York', 'America/Los_Angeles', 'Europe/Berlin', 'Asia/Tokyo', 'Pacific/Kiritimati'];
   const script = `
     const A = require(${JSON.stringify(path.join(H.ROOT, 'lib/award-core.js'))});
@@ -302,7 +303,7 @@ test('12. identical index and windows in five time zones', () => {
     const home = H.readPage('index.html');
     const ctx = H.sandbox(H.extractFunction(home, 'isoBoundary'), { now: '${T0}' });
     const fun = H.sandbox(H.extractFunction(H.readPage('funnel/index.html'), 'isoCompleteMonthBoundary'), { now: '${T0}' });
-    const ix = A.indexFromRows(rows, '${T0}');
+    const ix = A.indexFromRows(rows, '${PRE.meta.generated}');
     process.stdout.write(JSON.stringify({ w: A.ttmWindow('${T0}'), home: [ctx.isoBoundary(12), ctx.isoBoundary(0)],
       funnel: [fun.isoCompleteMonthBoundary(12), fun.isoCompleteMonthBoundary(0)], ix: ix.value.toFixed(6), m: ix.month }));`;
   const outs = zones.map(tz => {
@@ -314,8 +315,8 @@ test('12. identical index and windows in five time zones', () => {
   const j = JSON.parse(outs[0]);
   assert.deepEqual(j.home, ['2025-11-01', '2026-11-01']);
   assert.deepEqual(j.funnel, ['2025-11-01', '2026-11-01']);
-  assert.equal(j.m, '2026-10');
-  assert.equal(Number(j.ix).toFixed(2), String(JSON.parse(H.readRoot('data/precomputed.json')).index_level));
+  assert.equal(j.m, PRE.index_month);
+  assert.equal(Number(j.ix).toFixed(2), PRE.index_level.toFixed(2));
 });
 
 /* ---------- 13. Agency window boundary ---------- */

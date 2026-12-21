@@ -5,6 +5,7 @@
  * replaces a value only when it differs.
  *
  *   CIFlowStamp.values(pc, cbMeta, model, fmt) -> { key: text }
+ *   CIFlowStamp.level(pc) -> the index level to print
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -19,11 +20,22 @@
     return y + '-' + String(m + 1).padStart(2, '0');
   }
 
+  /* The level a page prints to one decimal. index_level carries two decimals
+     (tools/build-index-points.js matches it exactly), and printing that rounds
+     twice: 80.9477 -> 80.95 -> "81.0" where Analysis shows "80.9". The nightly
+     file also carries index_level_exact; files written before it fall back. */
+  function level(pc) {
+    if (!pc) return null;
+    var x = pc.index_level_exact;
+    if (x != null && isFinite(+x)) return +x;
+    return pc.index_level != null ? +pc.index_level : null;
+  }
+
   function values(pc, cbMeta, model, fmt) {
     var v = {}, meta = (pc && pc.meta) || {}, g = (pc && pc.glimpse) || {};
     var day = function (s) { return s ? fmt(String(s).slice(0, 10), 'date-utc?') : ''; };
     var month = pc && pc.index_month ? fmt(pc.index_month, 'month-long') : '';
-    if (pc && pc.index_level != null) v.index = fmt(pc.index_level, 'index');
+    if (level(pc) != null) v.index = fmt(level(pc), 'index');
     v['index-cap'] = CAP + (month ? ' As of ' + month + '.' : '');
     v['index-window'] = pc && pc.index_month ? 'Trailing twelve months, ' + fmt(addMonths(pc.index_month, -11), 'ym-short') + '–' + fmt(pc.index_month, 'ym-short') : '';
     if (month) v['series-asof'] = month.toUpperCase();
@@ -40,5 +52,5 @@
     return v;
   }
 
-  return { values: values, CAP: CAP, addMonths: addMonths };
+  return { values: values, level: level, CAP: CAP, addMonths: addMonths };
 }));

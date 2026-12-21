@@ -5,7 +5,7 @@
  * module refreshes those values from the same nightly files, draws the flow's
  * particles, and fills the figures that are read live:
  *
- *   hero index           precomputed.json index_level              (unchanged path)
+ *   hero index           precomputed.json index_level_exact, else index_level (CIFlowStamp.level)
  *   index vs a year ago  precomputed.json index_year_ago_level/month and
  *   and vs prior month   index_prior_level/month (tools/build-index-points.js: the
  *                        Analysis series from lib/award-core.js, Analysis's yoy
@@ -150,13 +150,18 @@
     var lo=isoBoundary(12), hi=isoBoundary(0);
     var where="starts_with(category_description,'Construction') AND contract_amount>0"
       + " AND start_date>='"+lo+"' AND start_date<'"+hi+"'";
-    var byPin=new Map(), off=0;
+    var byPin=new Map(), off=0, latest=null;
     function page(){
-      var u=API+'?'+new URLSearchParams({'$select':'pin,contract_amount','$where':where,'$order':'pin','$limit':String(PAGE),'$offset':String(off)});
+      var u=API+'?'+new URLSearchParams({'$select':'pin,contract_amount,start_date','$where':where,'$order':'pin','$limit':String(PAGE),'$offset':String(off)});
       return fetch(u,{headers:{'X-App-Token':TOKEN}}).then(function(r){ if(!r.ok) throw new Error('api'); return r.json(); }).then(function(b){
         for(var i=0;i<b.length;i++){
           var amt=parseFloat(b[i].contract_amount);
           if(!(amt>0)) continue;
+          // Newest award date among the counted notices: start_date is the
+          // field /awarded/ reports as "Latest award published". Raw ISO prefix,
+          // compared as a string, so no zone shift.
+          var d=b[i].start_date?String(b[i].start_date).slice(0,10):null;
+          if(d && (latest==null || d>latest)) latest=d;
           var pin=b[i].pin||('_np_'+off+'_'+i);   // unpinned notices stand alone
           var prev=byPin.get(pin);
           if(prev==null||amt>prev) byPin.set(pin,amt);
@@ -168,7 +173,7 @@
       var total=0;
       byPin.forEach(function(amt){ total+=amt; });
       if(!(total>0)) throw new Error('empty award window');
-      return { total: total, lo: lo, hi: hi };
+      return { total: total, lo: lo, hi: hi, latest: latest };
     });
   }
 
@@ -310,7 +315,7 @@
   function pointsFromNightly(pc) {
     if (!pc || pc.index_level == null || !pc.index_month) return null;
     if (pc.index_prior_level == null || !pc.index_prior_month || pc.index_year_ago_level == null || !pc.index_year_ago_month) return null;
-    return { month: pc.index_month, value: +pc.index_level,
+    return { month: pc.index_month, value: window.CIFlowStamp.level(pc),   // index_level_exact when present
       prior: { level: +pc.index_prior_level, month: pc.index_prior_month },
       yearAgo: { level: +pc.index_year_ago_level, month: pc.index_year_ago_month } };
   }
@@ -322,7 +327,7 @@
       yearAgo: n > 12 ? { level: live.values[n - 13], month: live.months[n - 13] } : null };   // analysis.js renderKpis
     // The hero chip sits beside the nightly figure, so it needs the same series:
     // the live last month and value must match the nightly file.
-    p.heroOk = !!pc && live.month === pc.index_month && Math.abs(live.value - pc.index_level) < 0.005;
+    p.heroOk = !!pc && live.month === pc.index_month && Math.abs(live.value - window.CIFlowStamp.level(pc)) < 0.005;
     return p;
   }
 
@@ -411,7 +416,7 @@
       });
       draw();
       if (flow && !REDUCED) flow.start();
-      if (pc && pc.index_prior_level != null && pc.index_level != null) counter($('lp-index'), +pc.index_prior_level, +pc.index_level);
+      if (pc && pc.index_prior_level != null && pc.index_level != null) counter($('lp-index'), +pc.index_prior_level, window.CIFlowStamp.level(pc));
       return pc;
     }).catch(function (e) {
       console.error('home flow', e && e.stack);
@@ -426,7 +431,7 @@
         if (Math.round(lane.value) === Math.round(a.total)) return;   // same figure: keep the nightly window, date, and split
         lane.value = a.total;
         lane.window_start = a.lo; lane.window_end_exclusive = a.hi;
-        lane.as_of = new Date().toISOString().slice(0, 10);
+        if (a.latest) lane.as_of = a.latest;   // newest counted award, not the render date
         lane.split_agency = null;
         draw();
       }).catch(function () { /* keep the nightly figure */ });

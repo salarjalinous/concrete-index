@@ -1,0 +1,107 @@
+name: Live site freshness
+
+# Stale-build and failed-deploy alert. The health job in deploy.yml needs
+# the deploy, so it never runs when the build fails; this workflow watches
+# from outside instead. It reads the live data/precomputed.json and fails when
+# meta.generated is missing or older than 48 hours, and, when started by a
+# finished "Deploy site" run, also fails if that run failed.
+#
+# On failure it opens one issue titled "Live site build is stale", or comments
+# on it if it is already open. On success it closes that issue with a comment.
+# It never checks out or writes the repository: issues: write is its only
+# write permission.
+
+on:
+  schedule:
+    - cron: '0 14 * * *'
+  workflow_run:
+    workflows: ['Deploy site']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: freshness
+  cancel-in-progress: false
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: Live site build is stale
+      SITE_URL: https://concreteindex.co/data/precomputed.json
+      MAX_AGE_HOURS: '48'
+      EVENT_NAME: ${{ github.event_name }}
+      DEPLOY_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      DEPLOY_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check the live build age and the deploy result
+        id: check
+        run: |
+          problems=""
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            case "$DEPLOY_CONCLUSION" in
+              failure|timed_out) problems="${problems}- Deploy site run concluded '${DEPLOY_CONCLUSION}': ${DEPLOY_URL}"$'\n' ;;
+            esac
+          fi
+          # Cache-busting query so a CDN copy is not mistaken for the live file.
+          body="$(curl -fsSL --retry 3 --retry-delay 10 --max-time 60 "${SITE_URL}?t=$(date -u +%s)" || true)"
+          generated="$(printf '%s' "$body" | jq -r '.meta.generated // empty' 2>/dev/null || true)"
+          if [ -z "$generated" ]; then
+            problems="${problems}- ${SITE_URL} could not be read or has no meta.generated."$'\n'
+          else
+            gen_epoch="$(date -u -d "$generated" +%s 2>/dev/null || true)"
+            now_epoch="$(date -u +%s)"
+            if [ -z "$gen_epoch" ]; then
+              problems="${problems}- meta.generated '${generated}' is not a parseable timestamp."$'\n'
+            else
+              age_h=$(( (now_epoch - gen_epoch) / 3600 ))
+              echo "meta.generated=${generated} age=${age_h}h (limit ${MAX_AGE_HOURS}h)"
+              if [ $(( now_epoch - gen_epoch )) -gt $(( MAX_AGE_HOURS * 3600 )) ]; then
+                problems="${problems}- Live meta.generated is ${generated}, ${age_h} hours old (limit ${MAX_AGE_HOURS})."$'\n'
+              fi
+            fi
+          fi
+          {
+            echo 'problems<<EOF_PROBLEMS'
+            printf '%s' "$problems"
+            echo 'EOF_PROBLEMS'
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$problems" ]; then
+            printf '%s' "$problems"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Live build is fresh."
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the stale-build issue
+        if: steps.check.outputs.stale == 'true'
+        env:
+          PROBLEMS: ${{ steps.check.outputs.problems }}
+        run: |
+          num="$(gh issue list --state open --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
+            --jq "map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty")"
+          msg="$(printf 'Freshness check failed (%s, %s UTC).\n\n%s\nRun: %s\n' "$EVENT_NAME" "$(date -u +'%Y-%m-%d %H:%M')" "$PROBLEMS" "$RUN_URL")"
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$msg"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body "$msg"
+          fi
+          echo "::error::Live site build is stale or the deploy failed."
+          exit 1
+
+      - name: Close the stale-build issue
+        if: steps.check.outputs.stale == 'false'
+        run: |
+          num="$(gh issue list --state open --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
+            --jq "map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty")"
+          if [ -n "$num" ]; then
+            gh issue close "$num" --comment "Freshness check passed ($(date -u +'%Y-%m-%d %H:%M') UTC): the live build is under ${MAX_AGE_HOURS} hours old. Run: ${RUN_URL}"
+          fi

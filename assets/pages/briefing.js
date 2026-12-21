@@ -262,7 +262,7 @@ function compose(){
     ['New work vs prior year', D.awardsOk && D.awardDelta!==null ? (D.awardDelta>=0?'+':'−') + fmtPct(D.awardDelta) : '–',
       'Dollars awarded, both years on the same new-work basis; the year-over-year on the “Analysis” page is a composite of value and count.'],
     ['Open pipeline', D.planOk ? fmtMoney(D.pipe) : '–', ''],
-    ['Backlog coverage', D.planOk && D.coverage ? D.coverage.toFixed(1)+' yrs' : '–', "Market-level: City open pipeline over trailing spend. Not any firm's backlog."]
+    ['Backlog coverage', D.planOk && D.coverage ? D.coverage.toFixed(1)+' yrs' : '–', "Market-level: City open pipeline over trailing capital-plan Spent. Not any firm's backlog."]
   ].map(([l,v,n],i)=>`<div class="kpi${i===0?' hl':''}"><div class="k-label">${l}</div><div class="k-value">${v}</div>${n?`<div class="k-note">${n}</div>`:''}</div>`).join('');
 
   const market = D.awardDelta!==null && D.awardDelta<=-15 ?
@@ -279,7 +279,7 @@ function compose(){
   }
   if(D.planOk){
     blocks.push(`<h2>The pipeline behind it</h2><p>Behind the award market sits a funded pipeline of ${num(fmtMoney(D.pipe))}, budgets committed to ${num(fmtInt(D.pipeCount))} open capital projects in the City's ${latestPlan} plan that have not yet been spent. ${num(fmtPct(D.pipe>0?D.pipePre/D.pipe*100:0))} of that money is attached to projects still in pre-construction (pending, pre-design, design, or procurement): demand that has not yet reached the market. ${D.topPipeAgency ? esc(capFirst(AGENCY_FULL[D.topPipeAgency[0]]||D.topPipeAgency[0]))+' holds the largest share of the pipeline at '+num(fmtMoney(D.topPipeAgency[1]))+'.' : ''}</p>`);
-    blocks.push(`<h2>The pace of conversion</h2><p>The City paid out ${num(fmtMoney(D.spendTTM))} on capital projects over the trailing year of plan snapshots. ${D.coverage!=null ? `At that pace, the current funded pipeline represents ${num(D.coverage.toFixed(1)+' years')} of work, the demand-side equivalent of a contractor's backlog ratio. ` : `Trailing-year spend is not yet measurable from the plan snapshots, so a backlog-coverage ratio is not shown. `}${D.awardsOk ? market : ''}</p>`);
+    blocks.push(`<h2>The pace of conversion</h2><p>Capital-plan Spent, measured as outlays between plan snapshots, totaled ${num(fmtMoney(D.spendTTM))} over the trailing year. That is not the same ledger as Paid (Checkbook), which counts disbursements on registered construction contracts at a different scope. ${D.coverage!=null ? `At that pace, the current funded pipeline represents ${num(D.coverage.toFixed(1)+' years')} of work, the demand-side equivalent of a contractor's backlog ratio. ${D.pipe>0 ? `The ratio includes the ${num(fmtPct(D.pipePre/D.pipe*100))} of pipeline dollars still in pre-construction. ` : ''}` : `Trailing-year spend is not yet measurable from the plan snapshots, so a backlog-coverage ratio is not shown. `}${D.awardsOk ? market : ''}</p>`);
   } else {
     blocks.push(`<h2>The pipeline behind it</h2>${unavailNote('OMB capital plan')}`);
   }
