@@ -269,9 +269,15 @@ jobs:
           bi = [i for i,m in enumerate(tM) if m.startswith('2019')]
           baseV = (sum(tV[i] for i in bi)/len(bi)) if bi else (tV[0] if tV else 0)
           baseC = (sum(tC[i] for i in bi)/len(bi)) if bi else (tC[0] if tC else 0)
-          index_level = None; index_month = None
+          index_level = None; index_month = None; index_level_exact = None
           if tM and baseV>0 and baseC>0 and tV[-1]>0 and tC[-1]>0:
-              index_level = round(100*math.sqrt((tV[-1]/baseV)*(tC[-1]/baseC)), 2)
+              # index_level keeps two decimals (build-index-points.js matches it
+              # exactly); index_level_exact is what pages print to one decimal,
+              # so Home rounds the same number Analysis does (80.9477 -> 80.9,
+              # never 80.95 -> 81.0).
+              _ix = 100*math.sqrt((tV[-1]/baseV)*(tC[-1]/baseC))
+              index_level = round(_ix, 2)          # rounded from the raw value, not
+              index_level_exact = round(_ix, 6)    # from the 6-decimal one
               index_month = tM[-1]
           # --- Cost-adjusted Concrete Index level (same deflation as the Analysis page) ---
           # Deflate each award month's value by THAT month's deflator (from the
@@ -410,7 +416,7 @@ jobs:
                           "ttm_start": TTM_LO, "ttm_end": TTM_HI,
                           "committed_period": os.environ.get("PLAN_PERIOD") or None},
                  "awarded_ttm": {"total": total, "count": count, "median": median, "max": mx},
-                 "index_level": index_level, "index_month": index_month,
+                 "index_level": index_level, "index_level_exact": index_level_exact, "index_month": index_month,
                  "adjusted_index_level": adjusted_index_level, "adjusted_index_month": adjusted_index_month,
                  "glimpse": {"committed": committed, "awarded": total, "open_solicitations": open_sol, "contractors": contractors}}
           json.dump(out, open('data/precomputed.json', 'w'), separators=(",", ":"))

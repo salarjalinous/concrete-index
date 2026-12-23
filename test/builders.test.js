@@ -212,6 +212,33 @@ test('B5b. index points: same series as the published index, withheld on disagre
   assert.equal(JSON.stringify(IP.apply(IP.apply(pre, r.fields), r.fields)), JSON.stringify(IP.apply(pre, r.fields)));
 });
 
+test('B5c. Home prints the index level Analysis prints (index_level_exact, not the 2-decimal index_level)', () => {
+  const Stamp = require('../assets/flow/flow-stamp.js');
+  require('../assets/ci.js'); const fmt = globalThis.ci.fmt;
+  const pre = data('precomputed.json'), rows = data('awards.json');
+  const ix = A.indexFromRows(rows, pre.meta.generated);
+  const analysis = ix.value.toFixed(1);                     // analysis.js renderKpis: last.toFixed(1)
+  // The nightly file as archive.yml now writes it: both fields from the same raw value.
+  const exact = Math.round(ix.value * 1e6) / 1e6;
+  const next = { ...pre, index_level_exact: exact };
+  assert.equal(Math.round(exact * 100) / 100, pre.index_level);
+  assert.equal(Stamp.level(next), exact);
+  assert.equal(Stamp.values(next, null, null, fmt).index, analysis);
+  // The double rounding this replaces, on a constructed level: 80.9477 -> 80.95 -> "81.0".
+  assert.equal(fmt(80.95, 'index'), '81.0');
+  assert.equal(Stamp.values({ ...pre, index_level: 80.95, index_level_exact: 80.9477 }, null, null, fmt).index, '80.9');
+  // A file written before the field existed falls back to index_level.
+  const old = { ...pre }; delete old.index_level_exact;
+  assert.equal(Stamp.level(old), pre.index_level);
+  assert.equal(Stamp.values(old, null, null, fmt).index, fmt(pre.index_level, 'index'));
+  // The hero chips: the nightly points with the exact level print as the live series does.
+  const r = require('../tools/build-index-points.js').points(next, rows);
+  assert.equal(r.ok, true, r.why);
+  const s = A.indexSeriesFromRows(rows, pre.meta.generated), v = s.values, n = v.length;
+  assert.equal(fmt(Math.abs(exact - r.fields.index_prior_level), 'index'), fmt(Math.abs(v[n-1] - v[n-2]), 'index'));
+  assert.equal(fmt((exact / r.fields.index_year_ago_level - 1) * 100, 'pct-signed'), fmt((v[n-1] / v[n-13] - 1) * 100, 'pct-signed'));
+});
+
 test('B6. socrata pager: refuses a short pull and an over-cap count, keeps order rules', async () => {
   const S = require('../lib/socrata.js');
   const rows = Array.from({ length: 25 }, (_, i) => ({ ':id': 'row-' + String(i).padStart(3, '0'), d: String(i % 3), r: String(100 - i) }));
