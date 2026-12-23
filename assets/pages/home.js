@@ -11,9 +11,10 @@
  *                        Analysis series from lib/award-core.js, Analysis's yoy
  *                        rule); computeLive() only when those fields are absent
  *   Spent TTM, coverage  data/plan-history.json, last three spend entries (the Funnel
- *                        rule); shown only when the file is present, fresh, and
- *                        agrees with precomputed.json; otherwise an en dash and a
- *                        pointer to Funnel. Home never repeats Funnel's five
+ *                        rule); shown when the file is present and agrees with
+ *                        precomputed.json, greyed and dated when past its stale
+ *                        limit; otherwise an en dash, the reason, and a pointer
+ *                        to Funnel. Home never repeats Funnel's five
  *                        capital-plan snapshot pulls.
  *   open solicitations   precomputed.json glimpse.open_solicitations (unchanged path)
  *   flow lanes           data/flow.json, else precomputed + checkbook-vendors (flow-data.js);
@@ -40,6 +41,21 @@
     if (text && text !== '–') el.removeAttribute('aria-label'); else el.setAttribute('aria-label', 'no data');
     if (value != null) el.setAttribute('data-value', String(value)); else el.removeAttribute('data-value');
     if (asof) el.setAttribute('data-asof', asof);
+  }
+  function day(iso) { return iso ? fmt(String(iso).slice(0, 10), 'date-utc?') : ''; }
+  /* A last-known value: greyed, with a "stale, <date>" line under it. */
+  function markStale(el, iso) {
+    if (!el || !iso || el.textContent === '–') return;   // an empty tile keeps its own caption
+    el.classList.add('u-faint');
+    var tag = el.nextElementSibling;
+    if (!tag || !tag.hasAttribute('data-stale-tag')) {
+      var dd = el.tagName === 'DD';
+      tag = document.createElement(dd ? 'dd' : 'span');
+      tag.className = (dd ? 'month__cap' : 'ci-tile__caption') + ' na';
+      tag.setAttribute('data-stale-tag', '');
+      el.insertAdjacentElement('afterend', tag);
+    }
+    setText(tag, 'stale, ' + day(iso));
   }
   function getSame(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
 
@@ -294,17 +310,27 @@
      own rules); spend[] holds each period's matched-panel growth and
      meta.rules.ttm_spend says the trailing year is the sum of the last three,
      which is Funnel's ttmSpend(). Used only when it is fresh and its latest
-     Committed equals precomputed.json to the dollar on the same period. */
+     Committed equals precomputed.json to the dollar on the same period. A file
+     past its stale_after_hours that still agrees is the last-known value: it is
+     returned with stale set to its build stamp, and the tiles grey it.
+     A rejection carries why, as the sentence the tile captions print. */
   function planHistory(pc){
-    return getSame('/data/plan-history.json').then(function (h) {
-      var age = (Date.now() - Date.parse(h.meta && h.meta.generated_at)) / 36e5;
-      if (!(age <= ((h.meta && +h.meta.stale_after_hours) || 48))) throw new Error('plan-history stale');
+    var why = function (msg) { var e = new Error(msg); e.why = msg; return e; };
+    return getSame('/data/plan-history.json').catch(function () {
+      throw why('The capital-plan history did not load.');
+    }).then(function (h) {
+      var gen = h.meta && h.meta.generated_at;
+      var age = (Date.now() - Date.parse(gen)) / 36e5;
+      var stale = !(age <= ((h.meta && +h.meta.stale_after_hours) || 48));
+      if (!pc || !pc.glimpse) throw why('The nightly index file did not load.');
       var latest = h.periods[h.periods.length - 1];
       var per = pc && pc.meta && pc.meta.committed_period;
-      if (!pc || !pc.glimpse || Math.round(latest.committed.total) !== pc.glimpse.committed || (per && latest.period !== per)) throw new Error('plan-history disagrees');
-      if (!h.spend || h.spend.length < 3) throw new Error('fewer than three spend periods');
+      if (Math.round(latest.committed.total) !== pc.glimpse.committed || (per && latest.period !== per)) {
+        throw why(stale ? 'The capital-plan history is out of date and behind the latest plan.' : 'The capital-plan history does not match the latest plan yet.');
+      }
+      if (!h.spend || h.spend.length < 3) throw why('Fewer than three plan snapshots are on file.');
       var spent = h.spend.slice(-3).reduce(function (a, p) { return a + p.total; }, 0);
-      return { spent: spent, committed: latest.committed.total, period: latest.period };
+      return { spent: spent, committed: latest.committed.total, period: latest.period, stale: stale && gen ? gen : null };
     });
   }
 
@@ -356,16 +382,38 @@
     setFigure($('kpi-spent'), fmt(ph.spent, 'money'), ph.spent, ph.period);
     setFigure($('kpi-coverage'), cov != null ? fmt(cov, 'index') + ' yrs' : '–', cov, ph.period);
     setFigure($('mo-cover'), cov != null ? fmt(cov, 'index') + ' yrs' : '–', cov, ph.period);
+    if (ph.stale) ['kpi-spent', 'kpi-coverage', 'mo-cover'].forEach(function (id) { markStale($(id), ph.stale); });
   }
-  function planUnavailable() {
-    setText($('kpi-spent-cap'), 'Capital-plan outlays between plan snapshots, trailing year; not the same ledger as Paid. Read it on Funnel.');
-    setText($('kpi-coverage-cap'), "Market-level: City open pipeline over trailing spend. Not any firm's backlog. Read it on Funnel.");
-    setText($('mo-cover-cap'), 'Read it in the Briefing');
+  function planUnavailable(e) {
+    var why = (e && e.why) || 'The capital-plan history did not load.';
+    setText($('kpi-spent-cap'), why + ' Read Spent on Funnel.');
+    setText($('kpi-coverage-cap'), why + " Read coverage on Funnel. Market-level, not any firm's backlog.");
+    setText($('mo-cover-cap'), why + ' Read it in the Briefing.');
   }
 
   function fillMonth(b) {
     setFigure($('mo-new'), fmt(b.ttm, 'money'), b.ttm, b.lo + '/' + b.hi);
     if (b.delta !== null) setFigure($('mo-delta'), fmt(b.delta, 'pct-signed'), b.delta, b.lo + '/' + b.hi);
+    else setText($('mo-delta-cap'), 'No new-work awards in the prior year to compare against');
+  }
+  function monthUnavailable() {
+    setText($('month-cap'), 'Readings from the Briefing; the award record did not load');
+    setText($('mo-new-cap'), 'The City Record award feed did not load');
+    setText($('mo-delta-cap'), 'The City Record award feed did not load');
+  }
+
+  /* The nightly file's state, in the banner slot under the release bar. Returns
+     the file's build stamp when it is past its stale limit, else null. */
+  function nightlyState(pc) {
+    var slot = $('stale-banner');
+    if (!pc) {
+      ci.banner(slot, { stale: true, title: 'The nightly file did not load.',
+        text: 'The index and the dates below are the ones published with this page.' });
+      return null;
+    }
+    var stale = ci.stale(pc.meta, { slot: slot,
+      text: 'The latest scheduled refresh did not complete. Figures from the nightly file are as of that date; tiles that use it are marked stale.' });
+    return stale ? pc.meta.generated : null;
   }
 
   function stampText(pc, cbMeta, model) {
@@ -394,7 +442,8 @@
     var fig = $('flow');
     var flow = fig && window.CIFlow ? window.CIFlow.mount(fig, { fmt: fmt, reduced: REDUCED }) : null;
     var pcP = getSame('/data/precomputed.json');
-    var state = { pc: null, doc: null, model: null, cbMeta: null };
+    var state = { pc: null, doc: null, model: null, cbMeta: null, staleGen: null };
+    pcP.then(function (pc) { state.staleGen = nightlyState(pc); }, function () { nightlyState(null); });
 
     function draw() {
       state.model = window.CIFlowData.model(state.doc, fmt);
@@ -431,7 +480,7 @@
         if (Math.round(lane.value) === Math.round(a.total)) return;   // same figure: keep the nightly window, date, and split
         lane.value = a.total;
         lane.window_start = a.lo; lane.window_end_exclusive = a.hi;
-        if (a.latest) lane.as_of = a.latest;   // newest counted award, not the render date
+        if (a.latest) { lane.as_of = a.latest; lane.as_of_basis = 'record'; }   // newest counted award, not the render date
         lane.split_agency = null;
         draw();
       }).catch(function () { /* keep the nightly figure */ });
@@ -440,17 +489,21 @@
       // Only when it lacks the comparison points (or did not load) does Home
       // pull the award history and compute the series itself.
       var pts = pointsFromNightly(pc);
-      if (pts) { fillYoy(pts); showHeroDelta(pts); }
+      if (pts) { fillYoy(pts); showHeroDelta(pts); if (pc) markStale($('kpi-yoy'), state.staleGen); }
       else computeLive().then(function (live) {
         var p = pointsFromLive(pc, live);
         fillYoy(p);
         if (p && p.heroOk) showHeroDelta(p);
-      }).catch(function () { /* tile keeps its en dash */ });
+        if (!p || !p.yearAgo) setText($('kpi-yoy-cap'), 'Fewer than thirteen months of index history loaded · Analysis');
+      }).catch(function () { setText($('kpi-yoy-cap'), 'The award history did not load · Analysis'); });
+
+      // Tiles read from a stale nightly file keep their figure, greyed and dated.
+      if (pc) { markStale($('st-sol'), state.staleGen); markStale($('mo-pipe'), state.staleGen); }
 
       planHistory(pc).then(fillPlan).catch(planUnavailable);
 
       onVisible(document.querySelector('.lp-month'), function () {
-        briefingAwards().then(fillMonth).catch(function () { setText($('month-cap'), 'Readings from the Briefing; the award record did not load'); });
+        briefingAwards().then(fillMonth).catch(monthUnavailable);
       });
     });
   }

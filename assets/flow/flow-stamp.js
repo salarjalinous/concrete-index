@@ -31,24 +31,41 @@
     return pc.index_level != null ? +pc.index_level : null;
   }
 
+  /* The sentence that stands in for a step's figure sentence when its lane has
+     no figure (index.html .step__miss; home.css hides the .step__ok after it). */
+  var CHECKBOOK_OLD = function (l) { return 'The last Checkbook NYC file, from ' + l.lastFile + ', is too old to show'; };
+  var MISS = {
+    committed: function () { return 'The capital plan figure did not load in this build.'; },
+    awarded: function () { return 'The twelve-month award total did not load in this build.'; },
+    registered: function (l) { return (l.missingWhy === 'old' ? CHECKBOOK_OLD(l) : 'Checkbook NYC contracts did not load in this build') + ', so the registered amount is not shown.'; },
+    paid: function (l) { return (l.missingWhy === 'old' ? CHECKBOOK_OLD(l) : 'Checkbook payments did not load in this build') + ', so the amount paid to date is not shown.'; }
+  };
+  var NONE = 'not in this build';
+
   function values(pc, cbMeta, model, fmt) {
     var v = {}, meta = (pc && pc.meta) || {}, g = (pc && pc.glimpse) || {};
     var day = function (s) { return s ? fmt(String(s).slice(0, 10), 'date-utc?') : ''; };
-    var month = pc && pc.index_month ? fmt(pc.index_month, 'month-long') : '';
-    if (level(pc) != null) v.index = fmt(level(pc), 'index');
-    v['index-cap'] = CAP + (month ? ' As of ' + month + '.' : '');
-    v['index-window'] = pc && pc.index_month ? 'Trailing twelve months, ' + fmt(addMonths(pc.index_month, -11), 'ym-short') + '–' + fmt(pc.index_month, 'ym-short') : '';
-    if (month) v['series-asof'] = month.toUpperCase();
-    if (meta.generated) v['series-updated'] = day(meta.generated).toUpperCase();
-    if (g.open_solicitations != null) v.sol = fmt(g.open_solicitations, 'int-compact');
-    v['sol-cap'] = 'Construction notices still open for bids · Bidding';
-    if (g.committed != null) v['month-pipe'] = fmt(g.committed, 'money');
-    v['month-pipe-cap'] = 'Committed, unspent, ' + (meta.committed_period ? fmt(String(meta.committed_period), 'period-long?') + ' plan' : 'latest plan');
-    (model ? model.lanes : []).forEach(function (l) { v['flow-' + l.id] = l.missing ? '–' : fmt(l.value, 'money'); });
-    v['src-awards'] = meta.generated ? 'as of ' + day(meta.generated) : '–';
-    v['src-plan'] = meta.committed_period ? fmt(String(meta.committed_period), 'period-long?') + ' plan' : (meta.generated ? 'file of ' + day(meta.generated) : '–');
-    v['src-sol'] = meta.generated ? 'file of ' + day(meta.generated) : '–';
-    v['src-cbk'] = cbMeta && cbMeta.as_of ? 'as of ' + day(cbMeta.as_of) : '–';
+    // Without the nightly file the page keeps what was stamped into it.
+    if (pc) {
+      var month = pc.index_month ? fmt(pc.index_month, 'month-long') : '';
+      if (level(pc) != null) v.index = fmt(level(pc), 'index');
+      v['index-cap'] = CAP + (month ? ' As of ' + month + '.' : '');
+      v['index-window'] = pc.index_month ? 'Trailing twelve months, ' + fmt(addMonths(pc.index_month, -11), 'ym-short') + '–' + fmt(pc.index_month, 'ym-short') : '';
+      if (month) v['series-asof'] = month.toUpperCase();
+      if (meta.generated) v['series-updated'] = day(meta.generated).toUpperCase();
+      if (g.open_solicitations != null) v.sol = fmt(g.open_solicitations, 'int-compact');
+      v['sol-cap'] = 'Construction notices still open for bids · Bidding';
+      if (g.committed != null) v['month-pipe'] = fmt(g.committed, 'money');
+      v['month-pipe-cap'] = 'Committed, unspent, ' + (meta.committed_period ? fmt(String(meta.committed_period), 'period-long?') + ' plan' : 'latest plan');
+      v['src-awards'] = meta.generated ? 'as of ' + day(meta.generated) : NONE;
+      v['src-plan'] = meta.committed_period ? fmt(String(meta.committed_period), 'period-long?') + ' plan' : (meta.generated ? 'file of ' + day(meta.generated) : NONE);
+      v['src-sol'] = meta.generated ? 'file of ' + day(meta.generated) : NONE;
+    }
+    (model ? model.lanes : []).forEach(function (l) {
+      v['flow-' + l.id] = l.missing ? '–' : fmt(l.value, 'money');
+      v['flow-' + l.id + '-miss'] = l.missing ? MISS[l.id](l) : '';
+    });
+    v['src-cbk'] = cbMeta && cbMeta.as_of ? 'as of ' + day(cbMeta.as_of) : NONE;
     return v;
   }
 

@@ -81,6 +81,29 @@ test('a dropped Checkbook file shows an en dash and no band', () => {
   assert.ok(m.lanes[2].missing && m.lanes[3].missing);
   const lay = L.layout(m.lanes.map((l) => ({ id: l.id, value: l.missing ? null : l.value })), { viewportW: 1280 });
   const html = S.figure(m, lay, fmt);
-  assert.ok(/Not available, as of/.test(html));
+  assert.ok(/Not in this build · last file Dec \d+, 2026/.test(html));
   assert.ok(!html.split('id="lane-paid"')[1].split('</li>')[0].includes('class="flow-band'));
+});
+
+test('a lane with no figure gets a whole sentence, never a dash mid-sentence', () => {
+  const St = require(path.join(ROOT, 'assets', 'flow', 'flow-stamp.js'));
+  const dropped = St.values(pc, cb.meta, D.model(D.fromSources(pc, cb), fmt, NOW + 15 * 864e5), fmt);
+  assert.match(dropped['flow-paid-miss'], /^The last Checkbook NYC file, from Dec \d+, 2026, is too old to show, so the amount paid to date is not shown\.$/);
+  const absent = St.values(pc, null, D.model(D.fromSources(pc, null), fmt, NOW), fmt);
+  assert.strictEqual(absent['flow-paid-miss'], 'Checkbook payments did not load in this build, so the amount paid to date is not shown.');
+  assert.strictEqual(absent['src-cbk'], 'not in this build');
+  const fresh = St.values(pc, cb.meta, D.model(D.fromSources(pc, cb), fmt, NOW), fmt);
+  ['committed', 'awarded', 'registered', 'paid'].forEach((id) => assert.strictEqual(fresh['flow-' + id + '-miss'], '', id));
+  Object.keys(absent).forEach((k) => assert.ok(!/–/.test(absent[k]) || k.indexOf('flow-') === 0 || k === 'index-window', k));
+});
+
+test('a live award date reads "through", a build date "as of"', () => {
+  const doc = D.fromSources(pc, cb);
+  assert.strictEqual(D.model(doc, fmt, NOW).lanes[1].asOfWord, 'as of');
+  doc.lanes[1].as_of = '2026-11-30'; doc.lanes[1].as_of_basis = 'record';
+  const m = D.model(doc, fmt, NOW);
+  const lay = L.layout(m.lanes.map((l) => ({ id: l.id, value: l.value })), { viewportW: 1280 });
+  const html = S.figure(m, lay, fmt);
+  assert.match(html.split('id="lane-awarded"')[1].split('</li>')[0], /through Nov 30, 2026/);
+  assert.match(html.split('id="lane-registered"')[1].split('</li>')[0], /as of Dec \d+, 2026/);
 });

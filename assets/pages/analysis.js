@@ -5,7 +5,7 @@ const PLAN_API = 'https://data.cityofnewyork.us/resource/fb86-vt7u.json';
 const MEGA = 500e6;
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
+  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
   if(!res.ok) throw new Error('API ' + res.status);
   return res.json();
 }

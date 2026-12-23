@@ -61,6 +61,8 @@
 
 <main id="content" tabindex="-1">
 
+<div class="wrap ci-banner-slot" id="stale-banner"></div>
+
 <div class="wrap lp-hero">
   <div class="lp-hero__lead">
     <h1 class="thesis"><span class="thesis-line"><span class="thesis-in">NYC funds construction</span></span> <span class="thesis-line"><span class="thesis-in">years before it pays.</span></span></h1>
@@ -107,7 +109,7 @@
 </g></svg><!-- /ci:art --></div>
           <div class="step__text">
             <h3 class="step__h"><span class="step__n">01</span>The capital plan sets money aside</h3>
-            <p>Each project in the City's capital plan carries a budget years before a contract is let. Committed is what remains unspent on active projects: <span class="step__fig" data-flow-fig="committed" data-figure="home.steps.committed" data-figure-ref="home.flow.committed" data-home="flow-committed">$106.9B</span> in the latest plan.</p>
+            <p>Each project in the City's capital plan carries a budget years before a contract is let. <span class="step__miss" data-home="flow-committed-miss"></span><span class="step__ok">Committed is what remains unspent on active projects: <span class="step__fig" data-flow-fig="committed" data-figure="home.steps.committed" data-figure-ref="home.flow.committed" data-home="flow-committed">$106.9B</span> in the latest plan.</span></p>
             <a class="step__go" href="/pipeline/">Pipeline</a>
           </div>
         </li>
@@ -135,7 +137,7 @@
 </g></svg><!-- /ci:art --></div>
           <div class="step__text">
             <h3 class="step__h"><span class="step__n">02</span>Agencies award the work</h3>
-            <p>When a project is ready, an agency bids it out and publishes the award in the City Record. Award notices over the last twelve full months total <span class="step__fig" data-flow-fig="awarded" data-figure="home.steps.awarded" data-figure-ref="home.flow.awarded" data-home="flow-awarded">$4.88B</span>, including renewals and $500M+ awards.</p>
+            <p>When a project is ready, an agency bids it out and publishes the award in the City Record. <span class="step__miss" data-home="flow-awarded-miss"></span><span class="step__ok">Award notices over the last twelve full months total <span class="step__fig" data-flow-fig="awarded" data-figure="home.steps.awarded" data-figure-ref="home.flow.awarded" data-home="flow-awarded">$4.88B</span>, including renewals and $500M+ awards.</span></p>
             <a class="step__go" href="/awarded/">Awarded</a>
           </div>
         </li>
@@ -163,7 +165,7 @@
 </g></svg><!-- /ci:art --></div>
           <div class="step__text">
             <h3 class="step__h"><span class="step__n">03</span>The Comptroller registers the contract</h3>
-            <p>A contract becomes a public obligation when the Comptroller registers it. The construction contracts Checkbook NYC lists for the current build carry <span class="step__fig" data-flow-fig="registered" data-figure="home.steps.registered" data-figure-ref="home.flow.registered" data-home="flow-registered">$31.3B</span> in current registered amounts.</p>
+            <p>A contract becomes a public obligation when the Comptroller registers it. <span class="step__miss" data-home="flow-registered-miss"></span><span class="step__ok">The construction contracts Checkbook NYC lists for the current build carry <span class="step__fig" data-flow-fig="registered" data-figure="home.steps.registered" data-figure-ref="home.flow.registered" data-home="flow-registered">$31.3B</span> in current registered amounts.</span></p>
             <a class="step__go" href="/contracts/">Contracts</a>
           </div>
         </li>
@@ -186,7 +188,7 @@
 </g></svg><!-- /ci:art --></div>
           <div class="step__text">
             <h3 class="step__h"><span class="step__n">04</span>The City pays as work is done</h3>
-            <p>Payments follow progress on site. On those same contracts, <span class="step__fig" data-flow-fig="paid" data-figure="home.steps.paid" data-figure-ref="home.flow.paid" data-home="flow-paid">$17.5B</span> has been paid to date, counted over each contract's life.</p>
+            <p>Payments follow progress on site. <span class="step__miss" data-home="flow-paid-miss"></span><span class="step__ok">On those same contracts, <span class="step__fig" data-flow-fig="paid" data-figure="home.steps.paid" data-figure-ref="home.flow.paid" data-home="flow-paid">$17.5B</span> has been paid to date, counted over each contract's life.</span></p>
             <a class="step__go" href="/funnel/">Funnel</a>
           </div>
         </li>
@@ -198,8 +200,8 @@
   <section class="lp-sec lp-month" aria-labelledby="h-month">
     <div class="sec-head"><h2 id="h-month"><span class="ci-num">02</span>This month in NYC construction</h2><p class="cap" id="month-cap">Readings from the Briefing</p></div>
     <dl class="month">
-      <div class="month__item" data-reveal><dt>Awarded, TTM · new work</dt><dd class="month__v" id="mo-new" data-figure="home.month.new-work.ttm" data-figure-ref="briefing.stats.new-work.ttm" aria-label="no data">–</dd><dd class="month__cap">Renewals and $500M+ awards held out</dd></div>
-      <div class="month__item" data-reveal><dt>New work vs prior year</dt><dd class="month__v" id="mo-delta" data-figure="home.month.new-work.yoy" data-figure-ref="briefing.stats.new-work.yoy" aria-label="no data">–</dd><dd class="month__cap">Same new-work basis, both years</dd></div>
+      <div class="month__item" data-reveal><dt>Awarded, TTM · new work</dt><dd class="month__v" id="mo-new" data-figure="home.month.new-work.ttm" data-figure-ref="briefing.stats.new-work.ttm" aria-label="no data">–</dd><dd class="month__cap" id="mo-new-cap">Renewals and $500M+ awards held out</dd></div>
+      <div class="month__item" data-reveal><dt>New work vs prior year</dt><dd class="month__v" id="mo-delta" data-figure="home.month.new-work.yoy" data-figure-ref="briefing.stats.new-work.yoy" aria-label="no data">–</dd><dd class="month__cap" id="mo-delta-cap">Same new-work basis, both years</dd></div>
       <div class="month__item" data-reveal><dt>Open pipeline</dt><dd class="month__v" id="mo-pipe" data-figure="home.month.pipeline" data-figure-ref="briefing.stats.pipeline" data-home="month-pipe">$106.9B</dd><dd class="month__cap" id="mo-pipe-cap" data-home="month-pipe-cap">Committed, unspent, September 2026 plan</dd></div>
       <div class="month__item" data-reveal><dt>Backlog coverage</dt><dd class="month__v" id="mo-cover" data-figure="home.month.coverage" data-figure-ref="briefing.stats.coverage" aria-label="no data">–</dd><dd class="month__cap" id="mo-cover-cap">Years of work at the trailing pace</dd><dd class="vendor-note">Market-level: City open pipeline over trailing spend. Not any firm's backlog.</dd></div>
     </dl>
