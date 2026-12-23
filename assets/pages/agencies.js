@@ -10,7 +10,7 @@ const HARD_CAT = 'Construction/Construction Services';
 const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
+  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
   if(!res.ok) throw new Error('API ' + res.status);
   return res.json();
 }
