@@ -56,15 +56,14 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-BRIEFING</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CITY RECORD (qyyg-4tf5), DAILY · CAPITAL PLAN (fb86-vt7u), 3× YEARLY</b><span class="sep">·</span>COMPOSED&nbsp;·&nbsp;<b>ON LOAD</b></div>
-</div>
+<main id="content" class="ci-open" tabindex="-1">
 
-<main id="content" tabindex="-1">
-
-<div class="wrap hero">
-  <h1>The state of NYC public construction demand.</h1>
-  <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Reading the public record…</span></p>
+<div class="wrap">
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>The state of NYC public construction demand</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">What the City is awarding, what is funded behind it, and how fast the money moves, written fresh from the public record.</p>
+    <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the latest data…</span></p>
+  </header>
 </div>
 
 <div id="loader" class="wrap ci-loading">
@@ -81,14 +80,12 @@
 <div data-ci-main id="app" class="wrap">
 
   <section class="kpis" id="stats"></section>
-  <div class="tnote">The figures above are the briefing's headline readings, computed live from the City Record and the OMB capital plan. The trailing-twelve-month award figure keeps one record per procurement and, like the index on the “Analysis” page, sets aside awards of $500M and up along with renewals and extensions, so a single megaproject or a continuation of existing work does not distort the trend. That new-work basis is why it reads below the gross figures elsewhere on the site (the Awarded band on the home page and the “<a href="/awarded/">Awarded</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages), all of which count every construction award, renewals and megaprojects included. The open-pipeline and pace measures come from the capital plan on the same basis as the “Pipeline” and “Funnel” pages. The narrative below reads these figures in plain language, and the note at its end cites the sources and their update cadence.</div>
+  <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The figures above are the briefing's headline readings, computed live from the City Record and the OMB capital plan. The trailing-twelve-month award figure keeps one record per procurement and, like the index on the “Analysis” page, sets aside awards of $500M and up along with renewals and extensions, so a single megaproject or a continuation of existing work does not distort the trend. That new-work basis is why it reads below the gross figures elsewhere on the site (the Awarded band on the home page and the “<a href="/awarded/">Awarded</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages), all of which count every construction award, renewals and megaprojects included. The open-pipeline and pace measures come from the capital plan on the same basis as the “Pipeline” and “Funnel” pages. The narrative below reads these figures in plain language, and the note at its end cites the sources and their update cadence.</p></details></div>
 
   <section class="brief">
-    <div class="card">
-      <div id="brief-body"></div>
-      <h2 class="brief-notes">Sources and notes</h2>
-      <div class="sig">This briefing is composed automatically each time the page loads, drawing on the City Record of contract awards (updated daily) and the OMB capital plan (updated three times a year). Each figure reflects its source as of the date shown beside it. Definitions and treatment: see the methodology notes on the “<a href="/awarded/">Awarded</a>”, “<a href="/pipeline/">Pipeline</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages.</div>
-    </div>
+    <div id="brief-body"></div>
+    <h2 class="brief-notes">Sources and notes</h2>
+    <p class="sig">This briefing is composed automatically each time the page loads, drawing on the City Record of contract awards (updated daily) and the OMB capital plan (updated three times a year). Each figure reflects its source as of the date shown beside it. Definitions and treatment: see the methodology notes on the “<a href="/awarded/">Awarded</a>”, “<a href="/pipeline/">Pipeline</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages.</p>
   </section>
 
 </div>

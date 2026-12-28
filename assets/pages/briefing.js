@@ -266,13 +266,14 @@ function compose(){
   const latestAwardStr = (D.awardsOk && D.latestAward) ? D.latestAward.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}) : null;
 
   document.getElementById('asof').innerHTML =
-    `Generated <strong>${dateStr}</strong> from the live public record` +
-    (latestAwardStr ? ` · latest award ${latestAwardStr}` : '') +
-    (latestPlan ? ` · ${latestPlan} capital plan` : '');
+    'Sources: <a href="/sources/">City Record and capital plan</a>. ' +
+    `Written <strong>${dateStr}</strong>` +
+    (latestAwardStr ? `, latest award ${latestAwardStr}` : '') +
+    (latestPlan ? `, ${latestPlan} plan` : '') + '.';
 
   document.getElementById('stats').innerHTML = [
-    ['Awarded, TTM · new work', D.awardsOk ? fmtMoney(D.awardTTM) : '–', ''],
-    ['New work vs prior year', D.awardsOk && D.awardDelta!==null ? (D.awardDelta>=0?'+':'−') + fmtPct(D.awardDelta) : '–',
+    ['New work awarded, past year', D.awardsOk ? fmtMoney(D.awardTTM) : '–', ''],
+    ['Change from prior year', D.awardsOk && D.awardDelta!==null ? (D.awardDelta>=0?'+':'−') + fmtPct(D.awardDelta) : '–',
       'Dollars awarded, both years on the same new-work basis; the year-over-year on the “Analysis” page is a composite of value and count.'],
     ['Open pipeline', D.planOk ? fmtMoney(D.pipe) : '–', ''],
     ['Backlog coverage', D.planOk && D.coverage ? D.coverage.toFixed(1)+' yrs' : '–', "Market-level: City open pipeline over trailing capital-plan Spent. Not any firm's backlog."]

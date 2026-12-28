@@ -441,9 +441,6 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
 .ci-option[aria-selected="true"],.ci-option:hover{background:var(--band);box-shadow:inset 2px 0 0 var(--ink)}
 .ci-option__hint{flex:none;font-family:var(--font-mono);font-size:var(--t-label-size);color:var(--muted)}
 
-/* ---- briefing: editorial, numbered sections 01 to 04 ---- */
-.brief .card{counter-reset:ci-sec}
-.brief h2::before{counter-increment:ci-sec;content:counter(ci-sec, decimal-leading-zero);display:inline-block;min-width:var(--s-10);font-family:var(--font-mono);font-size:var(--t-label-size);font-weight:500;letter-spacing:var(--t-label-track);color:var(--muted);vertical-align:middle}
 
 /* ================= open layout (<main class="ci-open">) =================
    Figures sit on the page under one thin rule instead of in boxes. Each shows
