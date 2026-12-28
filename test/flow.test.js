@@ -33,24 +33,33 @@ test('fallback lanes equal the nightly builder and the owning sums', () => {
 for (const [w, mobile] of [[1280, false], [390, true]]) {
   test(`encoding at ${w}px`, () => {
     const { lay, model } = setup({ viewportW: w, mobile });
-    assert.strictEqual(lay.H, w >= 720 ? 120 : 72);
+    assert.strictEqual(lay.H, w >= 720 ? 64 : 48);
     // thickness ratio = dollar ratio within 0.5px, except hatched lanes
     const ok = lay.lanes.filter((g) => !g.hatched && !g.missing);
     for (const a of ok) for (const b of ok) assert.ok(Math.abs(a.h / b.h - a.value / b.value) * b.h < 0.5);
     lay.lanes.forEach((g) => { if (g.hatched) assert.strictEqual(g.h, 2); });
     // scale bar = amount * s
     assert.ok(Math.abs(lay.scale.px - lay.scale.amount * lay.s) < 1e-9);
-    // dots = round(D/U) (min 1), within the cap, smallest ladder step
-    const n = lay.lanes.reduce((a, g) => a + g.dots, 0);
-    lay.lanes.forEach((g) => assert.strictEqual(g.dots, Math.max(1, Math.round(g.value / lay.U))));
-    assert.ok(n <= lay.cap);
-    const i = L.LADDER.indexOf(lay.U);
-    if (i > 0) assert.ok(model.lanes.reduce((a, l) => a + L.dotCount(l.value, L.LADDER[i - 1]), 0) > lay.cap);
-    // dots drawn in the static SVG = dots encoded
+    // a still drawing: bands only
     const html = S.figure(model, lay, fmt);
-    assert.strictEqual((html.match(/<circle /g) || []).length, n);
+    assert.ok(!/<circle |<canvas|<button[^>]*pause/.test(html));
   });
 }
+
+test('the history line ends on the published index, or is not drawn', () => {
+  const line = require(path.join(ROOT, 'tools', 'index-line.js'));
+  const P = require(path.join(ROOT, 'tools', 'build-index-points.js'));
+  const rows = rd('awards.json');
+  if (!P.points(pc, rows).ok) return;   // the nightly build withholds it too
+  const h = P.history(pc, rows);
+  assert.strictEqual(h.levels.at(-1), pc.index_level);
+  assert.strictEqual(h.months.at(-1), pc.index_month);
+  const svg = line(h, pc, fmt);
+  assert.ok(svg.includes('Latest ' + fmt(pc.index_level, 'index')));
+  assert.ok(!/style=|NaN|undefined/.test(svg));
+  assert.strictEqual(line(h, { ...pc, index_level: pc.index_level + 0.01 }, fmt), '');
+  assert.strictEqual(line(null, pc, fmt), '');
+});
 
 test('splits sum to the lane to the dollar; lanes without a split carry the notice', () => {
   const built = B.build({ precomputed: pc, planHistory: null, awards: rd('awards.json'), vendors: cb });

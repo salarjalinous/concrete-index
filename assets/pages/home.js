@@ -2,8 +2,7 @@
  *
  * The served HTML is complete without JavaScript (tools/render-flow.mjs stamps
  * the index, the money-flow figure, the tape, and the source dates). This
- * module refreshes those values from the same nightly files, draws the flow's
- * particles, and fills the figures that are read live:
+ * module refreshes those values from the same nightly files, and fills the figures that are read live:
  *
  *   hero index           precomputed.json index_level_exact, else index_level (CIFlowStamp.level)
  *   index vs a year ago  precomputed.json index_year_ago_level/month and
@@ -19,11 +18,10 @@
  *   open solicitations   precomputed.json glimpse.open_solicitations (unchanged path)
  *   flow lanes           data/flow.json, else precomputed + checkbook-vendors (flow-data.js);
  *                        Awarded refreshed live as before (awardedCompleteMonths)
- *   section 02           Briefing's own award computation (fetchAwardsData, copied),
- *                        open pipeline from precomputed, coverage as above
+ *   new work awarded     Briefing's own award computation (fetchAwardsData, copied)
  *
- * Motion is gated: nothing below runs a tween, a counter, a reveal, or a frame
- * loop under prefers-reduced-motion: reduce.
+ * The index history line is stamped at deploy (tools/index-line.js). Motion is
+ * gated: no reveal runs under prefers-reduced-motion: reduce.
  */
 (function () {
   'use strict';
@@ -112,31 +110,6 @@
     }, { rootMargin: '-45% 0px -45% 0px' });
     items.forEach(function (s) { io.observe(s); });
     list.addEventListener('focusin', function (e) { var s = e.target.closest('.step'); if (s) set(items.indexOf(s)); });
-  }
-
-  /* ================= counter (toile, corrected) =================
-     Ticks once, 800ms, from the prior published month's value to the current
-     one, only when the nightly file carries that prior value
-     (index_prior_level and index_prior_month); otherwise it does not animate.
-     The moving digits are an aria-hidden clone; the real value is in the DOM
-     from first render. */
-  function counter(el, from, to) {
-    if (REDUCED || from == null || !isFinite(from) || !el) return;
-    var clone = document.createElement('span');
-    clone.className = 'lp-num__tick';
-    clone.setAttribute('aria-hidden', 'true');
-    el.classList.add('is-ticking');
-    el.appendChild(clone);
-    var t0 = 0, D = 800;
-    var ease = function (k) { return 1 - Math.pow(1 - k, 3); };
-    function step(t) {
-      if (!t0) t0 = t;
-      var k = Math.min((t - t0) / D, 1);
-      clone.textContent = fmt(from + (to - from) * ease(k), 'index');
-      if (k < 1) requestAnimationFrame(step);
-      else { clone.remove(); el.classList.remove('is-ticking'); }
-    }
-    requestAnimationFrame(step);
   }
 
   /* ================= live reads (copied from the owning pages) ================= */
@@ -372,35 +345,30 @@
     var el = $('kpi-yoy');
     if (!el || !p || !p.yearAgo || !(p.yearAgo.level > 0)) return;
     var yoy = (p.value / p.yearAgo.level - 1) * 100;
-    el.className = 'ci-tile__value ' + (yoy >= 0 ? 'is-up' : 'is-down');
+    el.parentElement.className = 'lp-index__delta ci-delta ' + (yoy >= 0 ? 'ci-delta--pos' : 'ci-delta--neg');
     setFigure(el, fmt(yoy, 'pct-signed'), yoy, p.month);
-    setText($('kpi-yoy-cap'), 'Concrete Index, ' + fmt(p.month, 'ym-short') + ' against twelve months earlier · Analysis');
+    setText($('kpi-yoy-cap'), 'vs ' + fmt(p.yearAgo.month, 'ym-short'));
   }
 
   function fillPlan(ph) {
     var cov = ph.spent > 0 ? ph.committed / ph.spent : null;
     setFigure($('kpi-spent'), fmt(ph.spent, 'money'), ph.spent, ph.period);
     setFigure($('kpi-coverage'), cov != null ? fmt(cov, 'index') + ' yrs' : '–', cov, ph.period);
-    setFigure($('mo-cover'), cov != null ? fmt(cov, 'index') + ' yrs' : '–', cov, ph.period);
-    if (ph.stale) ['kpi-spent', 'kpi-coverage', 'mo-cover'].forEach(function (id) { markStale($(id), ph.stale); });
+    if (ph.stale) ['kpi-spent', 'kpi-coverage'].forEach(function (id) { markStale($(id), ph.stale); });
   }
   function planUnavailable(e) {
     var why = (e && e.why) || 'The capital-plan history did not load.';
     setText($('kpi-spent-cap'), why + ' Read Spent on Funnel.');
     setText($('kpi-coverage-cap'), why + " Read coverage on Funnel. Market-level, not any firm's backlog.");
-    setText($('mo-cover-cap'), why + ' Read it in the Briefing.');
   }
 
   function fillMonth(b) {
     setFigure($('mo-new'), fmt(b.ttm, 'money'), b.ttm, b.lo + '/' + b.hi);
-    if (b.delta !== null) setFigure($('mo-delta'), fmt(b.delta, 'pct-signed'), b.delta, b.lo + '/' + b.hi);
-    else setText($('mo-delta-cap'), 'No new-work awards in the prior year to compare against');
+    if (b.delta === null) return;
+    setFigure($('mo-delta'), fmt(b.delta, 'pct-signed'), b.delta, b.lo + '/' + b.hi);
+    $('mo-delta-line').hidden = false;
   }
-  function monthUnavailable() {
-    setText($('month-cap'), 'Readings from the Briefing; the award record did not load');
-    setText($('mo-new-cap'), 'The City Record award feed did not load');
-    setText($('mo-delta-cap'), 'The City Record award feed did not load');
-  }
+  function newWorkUnavailable() { setText($('mo-new-cap'), 'The City Record award feed did not load.'); }
 
   /* The nightly file's state, in the banner slot under the release bar. Returns
      the file's build stamp when it is past its stale limit, else null. */
@@ -440,7 +408,7 @@
     reveals();
     steps();
     var fig = $('flow');
-    var flow = fig && window.CIFlow ? window.CIFlow.mount(fig, { fmt: fmt, reduced: REDUCED }) : null;
+    var flow = fig && window.CIFlow ? window.CIFlow.mount(fig, { fmt: fmt }) : null;
     var pcP = getSame('/data/precomputed.json');
     var state = { pc: null, doc: null, model: null, cbMeta: null, staleGen: null };
     pcP.then(function (pc) { state.staleGen = nightlyState(pc); }, function () { nightlyState(null); });
@@ -464,12 +432,9 @@
         if (!(l.split_agency && l.split_agency.length) && s && s.value === l.value) l.split_agency = s.split;
       });
       draw();
-      if (flow && !REDUCED) flow.start();
-      if (pc && pc.index_prior_level != null && pc.index_level != null) counter($('lp-index'), +pc.index_prior_level, window.CIFlowStamp.level(pc));
       return pc;
     }).catch(function (e) {
       console.error('home flow', e && e.stack);
-      if (flow) { fig.querySelectorAll('.flow__pause').forEach(function (b) { b.hidden = false; }); }
       return null;
     }).then(function (pc) {
       // The nightly file carries the canonical window; the live pull replaces
@@ -489,21 +454,20 @@
       // Only when it lacks the comparison points (or did not load) does Home
       // pull the award history and compute the series itself.
       var pts = pointsFromNightly(pc);
-      if (pts) { fillYoy(pts); showHeroDelta(pts); if (pc) markStale($('kpi-yoy'), state.staleGen); }
+      if (pts) { fillYoy(pts); showHeroDelta(pts); }
       else computeLive().then(function (live) {
         var p = pointsFromLive(pc, live);
         fillYoy(p);
         if (p && p.heroOk) showHeroDelta(p);
-        if (!p || !p.yearAgo) setText($('kpi-yoy-cap'), 'Fewer than thirteen months of index history loaded · Analysis');
-      }).catch(function () { setText($('kpi-yoy-cap'), 'The award history did not load · Analysis'); });
+      }).catch(function () { /* the two changes stay blank */ });
 
       // Tiles read from a stale nightly file keep their figure, greyed and dated.
-      if (pc) { markStale($('st-sol'), state.staleGen); markStale($('mo-pipe'), state.staleGen); }
+      if (pc) { markStale($('st-sol'), state.staleGen); }
 
       planHistory(pc).then(fillPlan).catch(planUnavailable);
 
-      onVisible(document.querySelector('.lp-month'), function () {
-        briefingAwards().then(fillMonth).catch(monthUnavailable);
+      onVisible(document.querySelector('.lp-tape'), function () {
+        briefingAwards().then(fillMonth).catch(newWorkUnavailable);
       });
     });
   }
