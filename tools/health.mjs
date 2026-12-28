@@ -26,6 +26,10 @@
 //   contrast   every visible text node against its rendered background
 //              (4.5:1, or 3:1 at 24px+ or 18.66px+ bold) and every input,
 //              select, and button boundary against its surround (3:1)
+//   layout     pages on the open layout (main.ci-open): at most two text
+//              blocks showing per figure; the first figure starts above 480px
+//              unless the page opens with a filter or search; at 390 every
+//              main dollar column is on screen
 // Exit status 1 on any failure.
 
 import http from 'node:http';
@@ -221,6 +225,20 @@ for (const p of pages) {
     add('images', p, im.ok && s.code === 200 && s.bytes <= 150 * 1024 && (!im.nw || im.w <= im.nw * 2 + 1), `${s.code} ${Math.round(s.bytes / 1024)} KB ${im.src}`);
   }
   add('csp', p, !head.csp.length && !errors.length, [...head.csp, ...errors].join(' | ') || '0 violations, 0 errors');
+  const layout = await page.evaluate(() => {
+    const main = document.querySelector('main.ci-open');
+    if (!main) return null;
+    const bad = [], shown = (e) => e.checkVisibility() && e.textContent.trim();
+    main.querySelectorAll('section:not(.method) .card').forEach((card) => {
+      const n = [...card.querySelectorAll('p,.tnote,.ci-note,.h-sub')].filter((e) => shown(e) && !e.closest('details,table')).length;
+      if (n > 2) bad.push(`${n} text blocks under "${card.querySelector('h2').textContent}"`);
+    });
+    const first = main.querySelector('.kpis,.card'), filter = main.querySelector('.ci-filters,input[type="search"]');
+    const top = first ? first.getBoundingClientRect().top + scrollY : 0;
+    if (top > 480 && !(filter && filter.getBoundingClientRect().top + scrollY < top)) bad.push(`first figure starts at ${Math.round(top)}px`);
+    return bad;
+  });
+  if (layout) add('layout', p, !layout.length, layout.join('; ') || 'text blocks and first figure');
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   const c = await page.evaluate(CONTRAST);
   add('contrast', p, !c.fails.length, c.fails.length ? `${c.fails.length} of ${c.n}: ${c.fails.slice(0, 4).join(' ; ')}` : `${c.n} pairs`);
@@ -251,6 +269,8 @@ for (const p of pages) {
     });
     add('overflow', `${p} @${w}`, ov[0] <= ov[1], `scrollWidth ${ov[0]}, clientWidth ${ov[1]}${ov[2] ? '; past the edge: ' + ov[2] : ''}`);
     if (w === 390) {
+      const cut = await o.page.evaluate(() => document.querySelector('main.ci-open') ? [...document.querySelectorAll('main td.amt')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth).length : null);
+      if (cut !== null) add('layout', `${p} @390`, !cut, `${cut} dollar cells off screen`);
       const r = await o.page.evaluate(async () => {
         const b = document.querySelector('.ci-menu-btn');
         if (!b || !b.getClientRects().length) return 'no menu button';

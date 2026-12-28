@@ -850,7 +850,9 @@
     tools.appendChild(mkBtn('PNG', 'Download this chart as a PNG image', function () { var ch = getChart(cv); if (ch) pngFromChart(ch, fnameFor(box, 'png')); }));
     tools.appendChild(mkBtn('CSV', 'Download this chart’s data as a CSV file', function () { var ch = getChart(cv); if (ch) csvFromChart(ch, fnameFor(box, 'csv')); }));
     bar.appendChild(tools);
-    box.insertAdjacentElement('beforebegin', bar);
+    // Open layout: one toggle and the downloads sit in the figure's footer row.
+    var foot = card && card.querySelector('.ci-foot');
+    if (foot) { bar.className = 'ci-foot__tools'; foot.appendChild(bar); } else box.insertAdjacentElement('beforebegin', bar);
     function view(asTable) {
       bChart.setAttribute('aria-pressed', asTable ? 'false' : 'true');
       bTable.setAttribute('aria-pressed', asTable ? 'true' : 'false');
@@ -951,7 +953,8 @@
       tbl.setAttribute('data-exp', '1');
       var bar = document.createElement('div'); bar.className = 'exp';
       bar.appendChild(mkBtn('CSV', 'Download this table as a CSV file', function () { csvFromTable(tbl, fnameFor(tbl, 'csv')); }));
-      placeAfter(tbl, bar);
+      var foot = tbl.closest('.card') && tbl.closest('.card').querySelector('.ci-foot');
+      if (foot) { bar.className = 'ci-foot__tools'; foot.appendChild(bar); } else placeAfter(tbl, bar);
     }
     function scan() {
       ci.wrapTables();
@@ -968,14 +971,22 @@
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, fail); else fail();
       });
       cp.className = 'pdf-btn ci-copy';
-      var inner = document.querySelector('.series-bar .inner');
+      var inner = document.querySelector('.ci-head__tools,.series-bar .inner');
       if (inner) { inner.appendChild(cp); inner.appendChild(b); return; }
       var header = document.querySelector('.ci-masthead');
       if (header) { var bar = document.createElement('div'); bar.className = 'pdf-bar'; bar.appendChild(b); header.insertAdjacentElement('afterend', bar); }
     }
-    // The browser does not say whether the dialog saved a file, so the toast
-    // confirms only what is known: the print or PDF dialog has closed.
+    // Method notes print open, then return to how the reader left them.
+    var openedForPrint = [];
+    window.addEventListener('beforeprint', function () {
+      openedForPrint = Array.prototype.slice.call(document.querySelectorAll('.ci-how:not([open])'));
+      openedForPrint.forEach(function (d) { d.open = true; });
+    });
     window.addEventListener('afterprint', function () {
+      openedForPrint.forEach(function (d) { d.open = false; });
+      openedForPrint = [];
+      // The browser does not say whether the dialog saved a file, so the toast
+      // confirms only what is known: the print or PDF dialog has closed.
       if (!printing) return;
       printing = false;
       ci.toast('Print or PDF dialog closed');
