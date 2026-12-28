@@ -634,7 +634,7 @@ function renderProfile(){
       <td role="cell" class="st-t"><div class="t-title">${esc(r.title)}</div>
           <div class="t-sub">${escName(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span>${r.pin ? `<span data-pin="${ci.esc(r.pin)}"></span>` : ''}</div></td>
       <td role="cell" class="st-m">${ci.agencyLink(r.agency)}</td>
-      <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
+      <td role="cell" class="num amt st-r" data-csv="${r.amount}">${fmtMoney(r.amount)}</td>
     </tr>`).join('');
 
     renderMembers(grp, rows);
@@ -682,8 +682,8 @@ async function renderRegistered(grp){
       <td role="cell" class="mono u-nowrap st-l">${c.registration_date ? ci.fmt(new Date(c.registration_date + 'T12:00:00'), 'date') : '–'}</td>
       <td role="cell" class="st-t"><a class="t-title" href="${contractUrl(c.contract_id)}">${esc(ci.scrubContact(c.purpose) || c.contract_id)}</a><div class="t-sub">${esc(c.contract_id)}</div></td>
       <td role="cell" class="st-m">${ci.agencyLink(c.agency, String(c.agency || '–').replace(/^Department of /, ''))}</td>
-      <td role="cell" class="num amt st-r">${amt ? fmtMoney(amt) : '–'}</td>
-      <td role="cell" class="num amt st-h" data-l="Paid to date">${fmtMoney(+c.paid_to_date || 0)}</td>
+      <td role="cell" class="num amt st-r" data-csv="${amt ? amt : ''}">${amt ? fmtMoney(amt) : '–'}</td>
+      <td role="cell" class="num amt st-h" data-l="Paid to date" data-csv="${+c.paid_to_date || 0}">${fmtMoney(+c.paid_to_date || 0)}</td>
       <td role="cell" class="num st-h" data-l="% paid">${c.pct_paid_to_date == null ? '–' : ci.fmt(c.pct_paid_to_date, 'pct')}</td>
     </tr>`; }).join('');
     more.style.display = n < list.length ? '' : 'none';
@@ -730,8 +730,8 @@ function renderNYWork(grp){
     'MTA and State figures come from New York State open data (data.ny.gov) and are a separate ledger from the City and Checkbook figures above; they are never added to them. Each active contract is re-reported every fiscal year in the State data, so figures are deduped to one record per contract at its latest report. Names are matched to the award record after the same normalization used elsewhere, so a firm with no exact match shows nothing here rather than a guess.';
   const body = document.getElementById('ny-members-body');
   body.innerHTML = [
-    m.contracts ? `<tr><td class="mname">MTA Procurements (twsw-2mqa)</td><td class="num">${fmtInt(m.contracts)}</td><td class="num amt">${fmtMoney(m.registered)}</td><td class="num amt">${fmtMoney(m.paid)}</td></tr>` : '',
-    s.contracts ? `<tr><td class="mname">SUNY Construction Fund (cfjm-ii27)</td><td class="num">${fmtInt(s.contracts)}</td><td class="num amt">${fmtMoney(s.registered)}</td><td class="num amt">${fmtMoney(s.paid)}</td></tr>` : ''
+    m.contracts ? `<tr><td class="mname">MTA Procurements (twsw-2mqa)</td><td class="num">${fmtInt(m.contracts)}</td><td class="num amt" data-csv="${m.registered}">${fmtMoney(m.registered)}</td><td class="num amt" data-csv="${m.paid}">${fmtMoney(m.paid)}</td></tr>` : '',
+    s.contracts ? `<tr><td class="mname">SUNY Construction Fund (cfjm-ii27)</td><td class="num">${fmtInt(s.contracts)}</td><td class="num amt" data-csv="${s.registered}">${fmtMoney(s.registered)}</td><td class="num amt" data-csv="${s.paid}">${fmtMoney(s.paid)}</td></tr>` : ''
   ].join('');
   document.getElementById('ny-members-cap').textContent = fmtInt(m.contracts + s.contracts) + ' contract' + ((m.contracts+s.contracts)===1?'':'s');
   document.getElementById('ny-members').style.display = '';
@@ -761,7 +761,7 @@ function renderMembers(grp, rows){
   document.getElementById('members-body').innerHTML = lines.map(e=>`<tr>
     <td class="mname">${escName(e.label)}</td>
     <td class="num">${fmtInt(e.n)}</td>
-    <td class="num amt">${fmtMoney(e.total)}</td>
+    <td class="num amt" data-csv="${e.total}">${fmtMoney(e.total)}</td>
   </tr>`).join('');
 }
 

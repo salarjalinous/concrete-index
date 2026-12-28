@@ -278,7 +278,7 @@ function renderBandsTable(a){
     <td role="cell" class="st-l"><span class="t-title">${esc(b.name)}</span><div class="t-sub">${esc(b.range)}</div></td>
     <td role="cell" class="num st-h" data-l="Awards">${fmtInt(b.count)}</td>
     <td role="cell" class="num st-h" data-l="Count share">${(b.countShare*100).toFixed(1)}%</td>
-    <td role="cell" class="num amt st-r">${fmtMoney(b.dollars)}</td>
+    <td role="cell" class="num amt st-r" data-csv="${b.dollars}">${fmtMoney(b.dollars)}</td>
     <td role="cell" class="num st-h" data-l="Dollar share">${(b.dollarShare*100).toFixed(1)}%</td>
     <td role="cell" class="num st-h" data-l="Awardees">${fmtInt(b.distinct)}</td>
   </tr>`).join('');

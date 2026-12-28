@@ -805,37 +805,108 @@
     var n = Math.max(rows.length - 1, 0);
     ci.toast('CSV downloaded · ' + n + (n === 1 ? ' row' : ' rows'));
   }
+  /* ---- chart image: the figure with its title, unit, reading, filters,
+   * source and address, so the picture still explains itself away from the page.
+   * Drawn at twice the screen's size, never narrower than 880 pixels. */
+  function wrapText(x, text, width) {
+    var lines = [], line = '';
+    String(text).split(' ').forEach(function (w) {
+      var t = line ? line + ' ' + w : w;
+      if (line && x.measureText(t).width > width) { lines.push(line); line = w; } else line = t;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  // The filters in force, as the page words them: "Agency: Sanitation (DSNY)".
+  function filterLine() {
+    var out = [];
+    document.querySelectorAll('main .ci-filters').forEach(function (bar) {
+      if (bar.closest('.card')) return;
+      bar.querySelectorAll('select,.seg').forEach(function (c) {
+        if (!c.getClientRects().length) return;
+        var lab = c.id && document.querySelector('label[for="' + c.id + '"]') || (c.closest('.ci-filter') || c).querySelector('.ctl-label');
+        var on = c.tagName === 'SELECT' ? c.options[c.selectedIndex] : c.querySelector('button.on');
+        if (!on || (c.tagName === 'SELECT' && !c.selectedIndex && /^(all|any|new and)/i.test(on.text))) return;
+        out.push((lab ? textOf(lab) + ': ' : '') + textOf(on));
+      });
+    });
+    return out.join(' · ');
+  }
+  function pageAddress() {
+    var c = document.querySelector('link[rel=canonical]');
+    return (c ? c.href : location.origin + location.pathname).replace(/^https?:\/\//, '').replace(/\/$/, '');
+  }
+  function sourceLine(el) {
+    var near = el.closest('[data-ci-main]'), src = (near && near.querySelector('.ci-head__src')) || document.querySelector('.ci-head__src');
+    return src ? textOf(src) : '';
+  }
   function pngFromChart(ch, name) {
-    var src = ch.canvas, out = document.createElement('canvas');
-    out.width = src.width; out.height = src.height;
-    var x = out.getContext('2d');
+    var cv = ch.canvas, card = cv.closest('.card'), S = 2, PAD = 32, ratio = ch.options.devicePixelRatio;
+    var w = Math.max(ch.width, 880), h = Math.max(ch.height, 280), W = w + PAD * 2;
+    var part = function (sel) { var e = card && card.querySelector(sel); return e && e.getClientRects().length ? textOf(e) : ''; };
+    var SERIF = "'Source Serif 4',Georgia,serif", SANS = "'Public Sans',Arial,sans-serif", MONO = "'IBM Plex Mono',monospace";
+    var out = document.createElement('canvas'), x = out.getContext('2d'), y = PAD, ops = [];
+    function put(text, font, color, lh) {
+      if (!text) return;
+      x.font = font;
+      wrapText(x, text, w).forEach(function (l) { var at = y; ops.push(function () { x.font = font; x.fillStyle = color; x.fillText(l, PAD, at); }); y += lh; });
+    }
+    put(textOf(headingFor(cv.closest('.chart-box') || cv)) || document.title, '700 24px ' + SERIF, '#201611', 32);
+    put([part('.sec-head .cap'), filterLine()].filter(Boolean).join(' · '), '400 14px ' + SANS, '#6b5e56', 22);
+    put(part('.ci-read'), '400 16px ' + SANS, '#201611', 24);
+    y += 12;
+    var top = y; y += h + 20;
+    var rule = y; y += 14;
+    put(sourceLine(cv), '400 13px ' + SANS, '#6b5e56', 20);
+    put('The Concrete Index · ' + pageAddress(), '500 13px ' + MONO, '#201611', 20);
+    out.width = W * S; out.height = (y + PAD - 8) * S;
     x.fillStyle = '#fefbf8'; x.fillRect(0, 0, out.width, out.height);
-    x.drawImage(src, 0, 0);
+    x.scale(S, S); x.textBaseline = 'top';
+    ops.forEach(function (f) { f(); });
+    x.fillStyle = '#ded5ce'; x.fillRect(PAD, rule, w, 1);
+    var cw = ch.width, chh = ch.height;
+    ch.options.devicePixelRatio = S; ch.resize(w, h); ch.update('none');
+    x.drawImage(cv, PAD, top, w, h);
+    ch.options.devicePixelRatio = ratio; ch.resize(cw, chh); ch.update('none'); ch.resize();
     dl(out.toDataURL('image/png'), name, false);
     ci.toast('PNG downloaded');
   }
+  // Raw numbers under named columns. A chart with one unnamed series takes its
+  // column name from the page.
   function csvFromChart(ch, name) {
-    var labels = ch.data.labels || [], ds = ch.data.datasets || [];
-    var rows = [['Label'].concat(ds.map(function (d, i) { return d.label || ('Series ' + (i + 1)); }))];
-    var n = labels.length || ((ds[0] && ds[0].data) ? ds[0].data.length : 0);
+    var labels = ch.data.labels || [], ds = (ch.data.datasets || []).filter(function (d) { return d.data && d.data.length; });
+    var first = ch.canvas.getAttribute('data-ci-col') || 'Label', val = ch.canvas.getAttribute('data-ci-val') || 'Value';
+    var flat = function (l) { return Array.isArray(l) ? l.join(' ') : l; };
+    var rows = [[first].concat(ds.map(function (d, i) { return d.label || (ds.length > 1 ? val + ' ' + (i + 1) : val); }))];
+    var n = labels.length || (ds[0] ? ds[0].data.length : 0);
     for (var r = 0; r < n; r++) {
-      var row = [labels[r] != null ? labels[r] : r];
+      var row = [labels[r] != null ? flat(labels[r]) : (ds[0] && ds[0].data[r] && ds[0].data[r].x != null ? ds[0].data[r].x : r)];
       ds.forEach(function (d) {
-        var v = d.data ? d.data[r] : '';
-        if (v && typeof v === 'object') v = (v.y != null ? v.y : (v.v != null ? v.v : JSON.stringify(v)));
-        row.push(v == null ? '' : v);
+        var v = d.data[r];
+        if (Array.isArray(v)) v = v.join(' to ');
+        else if (v && typeof v === 'object') v = ch.options.indexAxis === 'y' && v.x != null ? v.x : (v.y != null ? v.y : (v.v != null ? v.v : ''));
+        row.push(v == null || (typeof v === 'number' && isNaN(v)) ? '' : v);
       });
       rows.push(row);
     }
     csv(rows, name);
   }
+  // A cell can carry its unrounded value in data-csv; the page shows "$4.2B" and
+  // the file holds the dollars.
   function csvFromTable(tbl, name) {
-    var rows = [];
+    var rows = [], money = {};
     tbl.querySelectorAll('tr').forEach(function (tr) {
+      if (tr.classList.contains('detail')) return;
       var cells = [];
-      tr.querySelectorAll('th,td').forEach(function (c) { cells.push(c.textContent.replace(/\s+/g, ' ').trim()); });
-      if (cells.some(function (x) { return x !== ''; })) rows.push(cells);
+      tr.querySelectorAll('th,td').forEach(function (c, i) {
+        var raw = c.getAttribute('data-csv');
+        if (raw !== null) { money[i] = true; cells.push(raw === '' || isNaN(raw) ? '' : Math.round(raw * 100) / 100); return; }
+        var sub = c.querySelector('.t-sub'), t = textOf(c), s = sub ? textOf(sub) : '';
+        cells.push(s && t !== s && t.slice(-s.length) === s ? t.slice(0, -s.length).trim() + ' · ' + s : t);
+      });
+      if (cells.some(function (v) { return v !== ''; })) rows.push(cells);
     });
+    if (rows.length && tbl.tHead) rows[0] = rows[0].map(function (h, i) { return money[i] ? h + ' (USD)' : h; });
     if (rows.length) csv(rows, name);
   }
   function mkBtn(label, title, fn, cls) {

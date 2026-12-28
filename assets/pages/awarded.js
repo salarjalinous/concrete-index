@@ -310,7 +310,7 @@ function renderVendors(rows){
   tb.innerHTML = entries.map(e=>`<tr>
     <td><a class="t-title" href="/contractors/?q=${encodeURIComponent(e[0])}" title="See this contractor's full award history">${esc(e[0])}</a></td>
     <td class="num">${fmtInt(e[1].count)}</td>
-    <td class="num amt">${fmtMoney(e[1].total)}</td>
+    <td class="num amt" data-csv="${e[1].total}">${fmtMoney(e[1].total)}</td>
   </tr>`).join('');
 }
 
@@ -335,7 +335,7 @@ function recentRow(r){
       <div class="t-sub">${esc(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div>
     </td>
     <td role="cell" class="st-m">${ci.agencyLink(r.agency, agencyLabel(r.agency))}</td>
-    <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
+    <td role="cell" class="num amt st-r" data-csv="${r.amount}">${fmtMoney(r.amount)}</td>
   </tr>`;
 }
 

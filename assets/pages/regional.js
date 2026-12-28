@@ -157,7 +157,7 @@ function renderSCA(){
   document.querySelector('#tbl-sca tbody').innerHTML = D.top.map((r,i)=>`<tr>
     <td class="rank">${i+1}</td>
     <td><div class="t-title">${esc(r.name)}</div><div class="t-sub">${esc(boroName(r))} · ${esc((r.projdesc||'').slice(0,60).toLowerCase())}</div></td>
-    <td class="num amt">${fmtMoney(parseFloat(r.award)||0)}</td></tr>`).join('');
+    <td class="num amt" data-csv="${parseFloat(r.award)||0}">${fmtMoney(parseFloat(r.award)||0)}</td></tr>`).join('');
 }
 
 function renderMTA(){

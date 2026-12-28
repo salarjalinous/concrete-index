@@ -132,8 +132,8 @@ function rowHtml(c){
     '<td class="st-m">' + esc(c.agency || EN) + '</td>' +
     '<td class="col-cat st-x">' + esc(c.category || EN) + '</td>' +
     '<td class="num u-nowrap st-h" data-l="Registered">' + (c.registration_date ? fmtDate(c.registration_date) : '<span class="en">' + EN + '</span>') + '</td>' +
-    '<td class="num amt st-r">' + (c.current_amount > 0 ? fmtMoney(+c.current_amount) : '<span class="en">' + EN + '</span>') + '</td>' +
-    '<td class="num st-x">' + (c.paid_to_date > 0 ? fmtMoney(+c.paid_to_date) : '<span class="en">' + EN + '</span>') + '</td>' +
+    '<td class="num amt st-r" data-csv="' + (+c.current_amount || '') + '">' + (c.current_amount > 0 ? fmtMoney(+c.current_amount) : '<span class="en">' + EN + '</span>') + '</td>' +
+    '<td class="num st-x" data-csv="' + (+c.paid_to_date || '') + '">' + (c.paid_to_date > 0 ? fmtMoney(+c.paid_to_date) : '<span class="en">' + EN + '</span>') + '</td>' +
     '<td class="num st-h" data-l="Paid">' + fmtPct(pp) + '</td>' +
   '</tr>';
 }

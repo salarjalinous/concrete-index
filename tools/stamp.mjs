@@ -151,11 +151,15 @@ function head(p) {
     L.push(`<meta property="og:title" content="${esc(p.ogTitle || fullTitle(p))}">`);
     L.push(`<meta property="og:description" content="${esc(p.ogDesc || p.desc)}">`);
     L.push(`<meta property="og:url" content="${SITE}${p.route}">`);
-    L.push(`<meta property="og:image" content="${SITE}/og-image.png">`);
+    // One picture per page, drawn by tools/render-og.mjs.
+    const og = p.file === 'index.html' ? '/og-image.png' : `/assets/og${p.route.replace(/\/$/, '')}.png`;
+    if (!existsSync(join(ROOT, og))) throw new Error(`${p.file}: no share image ${og}; run node tools/render-og.mjs`);
+    L.push(`<meta property="og:image" content="${SITE}${og}">`);
+    L.push(`<meta property="og:image:alt" content="${esc(fullTitle(p))}">`);
     L.push('<meta property="og:image:width" content="1200">');
     L.push('<meta property="og:image:height" content="630">');
     L.push('<meta name="twitter:card" content="summary_large_image">');
-    L.push(`<meta name="twitter:image" content="${SITE}/og-image.png">`);
+    L.push(`<meta name="twitter:image" content="${SITE}${og}">`);
   }
   L.push('<link rel="icon" href="/favicon.ico" sizes="32x32">');
   L.push('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
