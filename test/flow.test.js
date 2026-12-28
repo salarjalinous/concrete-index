@@ -69,7 +69,7 @@ test('the history line ends on the published index, or is not drawn', () => {
   assert.strictEqual(h.levels.at(-1), pc.index_level);
   assert.strictEqual(h.months.at(-1), pc.index_month);
   const svg = line(h, pc, fmt);
-  assert.ok(svg.includes('Latest ' + fmt(pc.index_level, 'index')));
+  assert.ok(svg.includes('Latest ' + fmt(pc.index_level_exact, 'index')));
   assert.ok(!/style=|NaN|undefined/.test(svg));
   assert.strictEqual(line(h, { ...pc, index_level: pc.index_level + 0.01 }, fmt), '');
   assert.strictEqual(line(null, pc, fmt), '');

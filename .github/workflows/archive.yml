@@ -457,6 +457,12 @@ jobs:
           rm -f data/plan-history.json.new data/*.tmp-*
           echo "::warning::plan-history.json not refreshed tonight; the committed copy keeps its own generated_at"
 
+      # Writes data/briefings/<month>.json once a month, from the 10th, and never
+      # touches one that exists. A failure leaves the edition for tomorrow night.
+      - name: Publish the monthly Briefing edition when it is due
+        continue-on-error: true
+        run: node tools/build-edition.js --data data
+
       - name: Commit if changed
         run: |
           set -euo pipefail

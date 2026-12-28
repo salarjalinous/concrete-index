@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Stamps the Home page's data-bearing markup at authoring time (PRD 7.5): the
 // static money-flow figure between <!-- home:flow --> markers, the index history
-// line between <!-- home:history --> markers, and the text of
+// line between <!-- home:history --> markers, the "What changed" table between
+// <!-- home:changes --> markers (tools/what-changed.js), and the text of
 // every element carrying data-home="<key>" (index value, as-of dates, tape and
 // section values). The page then works without JavaScript; home.js replaces a
 // value at load only when the data has moved on.
@@ -31,6 +32,7 @@ const Data = require(join(ROOT, 'assets', 'flow', 'flow-data.js'));
 const Stamp = require(join(ROOT, 'assets', 'flow', 'flow-stamp.js'));
 const BuildFlow = require(join(ROOT, 'tools', 'build-flow.js'));
 const indexLine = require(join(ROOT, 'tools', 'index-line.js'));
+const whatChanged = require(join(ROOT, 'tools', 'what-changed.js'));
 
 const rd = (f) => { const p = join(ROOT, 'data', f); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; };
 const pc = rd('precomputed.json');
@@ -65,6 +67,8 @@ let html = before.replace(/<!-- home:flow -->[\s\S]*?<!-- \/home:flow -->/, () =
 if (html === before && !/<!-- home:flow -->/.test(before)) throw new Error('index.html: missing <!-- home:flow --> markers');
 
 html = html.replace(/<!-- home:history -->[\s\S]*?<!-- \/home:history -->/, () => `<!-- home:history -->${indexLine(rd('index-history.json'), pc, fmt)}<!-- /home:history -->`);
+
+html = html.replace(/<!-- home:changes -->[\s\S]*?<!-- \/home:changes -->/, () => `<!-- home:changes -->${whatChanged({ pre: pc, awards, solicitations: rd('solicitations.json'), plan: planHistory }, fmt)}<!-- /home:changes -->`);
 
 const vals = Stamp.values(pc, cb && cb.meta, model, fmt);
 const seen = new Set();

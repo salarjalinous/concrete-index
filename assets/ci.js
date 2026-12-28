@@ -798,7 +798,9 @@
     document.body.appendChild(a); a.click(); a.remove();
     if (revoke) setTimeout(function () { URL.revokeObjectURL(href); }, 2000);
   }
-  function csvCell(v) { v = (v == null ? '' : String(v)); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  // Text that opens with = + - or @ would run as a formula in a spreadsheet, so
+  // it gets a leading apostrophe; numbers, negative ones included, do not.
+  function csvCell(v) { if (typeof v === 'string' && /^\s*[=+\-@]/.test(v) && !/^\s*[+\-]?\$?[\d.,]+%?$/.test(v)) v = "'" + v; v = (v == null ? '' : String(v)); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function csv(rows, name) {
     var t = '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
     dl(URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })), name, true);
@@ -818,7 +820,9 @@
     return lines;
   }
   // The filters in force, as the page words them: "Agency: Sanitation (DSNY)".
-  function filterLine() {
+  function filterLine(cv) {
+    // A contractor's own charts sit outside the page's market filters.
+    if (cv.closest('#profile')) return textOf(document.querySelector('#grouphead h2') || document.querySelector('#chips .on')) + ' · All award notices, renewals included';
     var out = [];
     document.querySelectorAll('main .ci-filters').forEach(function (bar) {
       if (bar.closest('.card')) return;
@@ -852,7 +856,7 @@
       wrapText(x, text, w).forEach(function (l) { var at = y; ops.push(function () { x.font = font; x.fillStyle = color; x.fillText(l, PAD, at); }); y += lh; });
     }
     put(textOf(headingFor(cv.closest('.chart-box') || cv)) || document.title, '700 24px ' + SERIF, '#201611', 32);
-    put([part('.sec-head .cap'), filterLine()].filter(Boolean).join(' · '), '400 14px ' + SANS, '#6b5e56', 22);
+    put([part('.sec-head .cap'), filterLine(cv)].filter(Boolean).join(' · '), '400 14px ' + SANS, '#6b5e56', 22);
     put(part('.ci-read'), '400 16px ' + SANS, '#201611', 24);
     y += 12;
     var top = y; y += h + 20;

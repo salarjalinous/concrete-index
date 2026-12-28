@@ -35,3 +35,15 @@ test('on the real files, a shared PIN and a shared name agree', () => {
   const same = pairs.filter((a) => key(a.vendor_name) === key(byPin.get(a.pin))).length;
   assert.ok(pairs.length > 500 && same / pairs.length > 0.9, `${same} of ${pairs.length}`);
 });
+
+test("a joint venture's own name comes from its award notice", () => {
+  vm.runInContext(fn('noticeNames') + ';this.names = noticeNames;', ctx);
+  assert.strictEqual(ctx.names([{ pin: 'P1', vendor: 'Inter Laperuta JV' }, { pin: '', vendor: 'X' }]).get('P1'), 'Inter Laperuta JV');
+});
+test('exported text cannot run as a spreadsheet formula; numbers are untouched', () => {
+  const ci = fs.readFileSync(path.join(__dirname, '..', 'assets', 'ci.js'), 'utf8'), bid = fs.readFileSync(path.join(__dirname, '..', 'assets', 'pages', 'bidding.js'), 'utf8');
+  const cell = vm.runInNewContext('(' + ci.match(/function csvCell[^\n]*/)[0] + ')'), cellB = vm.runInNewContext('(' + bid.match(/function csvCell[\s\S]*?\n[^\n]*/)[0] + ')');
+  assert.strictEqual(cell('=HYPERLINK("x")'), '"\'=HYPERLINK(""x"")"');
+  assert.strictEqual(cellB('@SUM(A1)'), '"\'@SUM(A1)"');
+  for (const v of ['-12', '+3%', '-$1,200', -12, 5]) assert.strictEqual(cell(v), /,/.test(v) ? `"${v}"` : String(v));
+});

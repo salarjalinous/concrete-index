@@ -37,7 +37,7 @@ jobs:
         env:
           TZ: ${{ matrix.tz }}
           STRICT_PAGES: '1'
-        run: node --test test/methodology.test.js test/builders.test.js test/flow.test.js test/bidding.test.js test/links.test.js test/search.test.js test/registered.test.js
+        run: node --test test/methodology.test.js test/builders.test.js test/flow.test.js test/bidding.test.js test/links.test.js test/search.test.js test/registered.test.js test/editions.test.js
       - name: Formatter parity (ci.fmt against every page format)
         run: node tools/test-fmt.mjs
 
@@ -72,6 +72,7 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
+          node tools/render-editions.mjs   # the editions exist only in the published copy
           PAGES=$(grep -o '<loc>[^<]*' sitemap.xml | sed 's#<loc>https://[^/]*##' | awk 'NR % 4 == ${{ matrix.part }}' | paste -sd, -)
           echo "Pages: $PAGES"
           test -n "$PAGES"

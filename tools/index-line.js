@@ -24,7 +24,7 @@ module.exports = function indexLine(history, pre, fmt){
   levels.forEach((v, i) => { if(v > levels[peak]) peak = i; });
   const path = 'M' + levels.map((v, i) => `${x(i)} ${y(v)}`).join('L');
   const label = `The Concrete Index by month, ${fmt(months[0], 'ym-short')} to ${fmt(months[last], 'ym-short')}. ` +
-    `Latest ${fmt(levels[last], 'index')}, highest ${fmt(levels[peak], 'index')} in ${fmt(months[peak], 'ym-short')}.`;
+    `Latest ${fmt(pre.index_level_exact != null ? pre.index_level_exact : levels[last], 'index')}, highest ${fmt(levels[peak], 'index')} in ${fmt(months[peak], 'ym-short')}.`;
   const years = [];
   for(let i = 0; i < n; i++) if(/-01$/.test(months[i]) && +months[i].slice(0, 4) % 5 === 0 && x(i) > 4 && x(i) < 96)
     years.push(`<text class="hx-t" x="${x(i)}%" y="${HEIGHT - 8}" text-anchor="middle">${months[i].slice(0, 4)}</text>`);
