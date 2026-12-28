@@ -14,6 +14,10 @@
  * not, the four fields are written as null and Home falls back to its live
  * read. Levels carry two decimals, like index_level.
  *
+ * On the same condition it writes the whole series to data/index-history.json,
+ * which Home draws as a line. A series that does not match leaves the previous
+ * file in place, and tools/index-line.js then draws nothing.
+ *
  *   node tools/build-index-points.js --data data
  */
 'use strict';
@@ -32,6 +36,13 @@ function points(pre, rows){
   return { ok: true, fields: {
     index_prior_level: p.prior.level, index_prior_month: p.prior.month,
     index_year_ago_level: p.yearAgo.level, index_year_ago_month: p.yearAgo.month } };
+}
+
+/* The full monthly series, at the precision of index_level. */
+function history(pre, rows){
+  const s = A.indexSeriesFromRows(rows, pre.meta.generated);
+  return { meta: { generated: pre.meta.generated, base: '2019 average = 100', source: 'City Record qyyg-4tf5 via data/awards.json' },
+    months: s.months, levels: s.values.map(v => Math.round(v * 100) / 100) };
 }
 
 /* precomputed.json with the four fields placed right after index_month. */
@@ -56,7 +67,12 @@ if(require.main === module){
   const out = apply(pre, r.ok ? r.fields : null);
   fs.writeFileSync(file + '.tmp', JSON.stringify(out));
   fs.renameSync(file + '.tmp', file);
+  if(r.ok){
+    const hist = path.join(dir, 'index-history.json');
+    fs.writeFileSync(hist + '.tmp', JSON.stringify(history(pre, rows)));
+    fs.renameSync(hist + '.tmp', hist);
+  }
   console.log('index points', r.ok ? JSON.stringify(r.fields) : 'null');
 }
 
-module.exports = { points, apply, FIELDS };
+module.exports = { points, apply, history, FIELDS };

@@ -1,6 +1,6 @@
 /* The Concrete Index · money-flow markup (PRD 7.2). Pure string rendering:
  * no DOM, no clock. tools/render-flow.mjs runs it at authoring time so the
- * served HTML carries the complete static figure (bands, dots, labels,
+ * served HTML carries the complete static figure (bands, labels,
  * disclaimer, scale bar, table); the page runs it again only when the data or
  * the viewport mode differs from what was stamped.
  *
@@ -29,13 +29,12 @@
   };
 
   /* One lane's band. The svg is as wide as its column (x in percent) and as
-     tall as the band, so thickness is in CSS px exactly. Dots sit at their
-     seeded positions; the canvas takes over from these positions. */
+     tall as the band, so thickness is in CSS px exactly. */
   function band(lane, geo, idx, lay, fmt) {
     if (lane.missing || geo.missing) return '';
     var h = r2(geo.h), out = [];
     var label = lane.name + ' band, ' + fmt(lane.value, 'money') + ' on the shared scale' + (geo.hatched ? ', drawn at the 2px minimum' : '');
-    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') + (geo.h < 8 ? ' is-thin' : '') +
+    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') +
       '" width="100%" height="' + h + '" role="img" aria-label="' + esc(label) + '" aria-describedby="flow-table" data-h="' + r2(geo.exact) + '">');
     if (geo.hatched) {
       out.push('<defs><pattern id="flow-hatch-' + lane.id + '" patternUnits="userSpaceOnUse" width="4" height="4"><path class="flow-hatch" d="M-1 1L1 -1M0 4L4 0M3 5L5 3"/></pattern></defs>');
@@ -53,13 +52,7 @@
       });
       out.push('</g>');
     }
-    var seeds = L.dotSeeds(idx, geo.dots), rad = geo.h < 8 ? 2 : 1.75;
-    out.push('<g class="flow-band__dots">');
-    for (var i = 0; i < geo.dots; i++) {
-      var cy = geo.h < 8 ? geo.h / 2 : rad + seeds.fy[i] * (geo.h - 2 * rad);
-      out.push('<circle cx="' + pct(seeds.fx[i]) + '" cy="' + r2(cy) + '" r="' + rad + '"/>');
-    }
-    out.push('</g></svg>');
+    out.push('</svg>');
     return out.join('');
   }
 
@@ -140,14 +133,8 @@
 
   function figure(model, lay, fmt) {
     var anyHatch = lay.lanes.some(function (g) { return g.hatched; });
-    var anyMinDot = lay.lanes.some(function (g) { return g.dotMin; });
     var o = [];
-    o.push('<div class="flow__bar">');
-    o.push('<button class="ci-pause flow__pause" type="button" aria-pressed="false" hidden>' + ICON('pause') + ICON('play') + '<span class="flow__pause-label">Pause animation</span></button>');
-    o.push('<p class="flow__dot"><span class="flow__dot-mark" aria-hidden="true"></span>Each dot = <span class="flow__unit" data-figure="home.flow.unit" data-value="' + lay.U + '">' + esc(round$(lay.U)) +
-      '</span>. Dots move at one speed, which encodes nothing.' + (anyMinDot ? ' A nonzero lane shows at least one dot.' : '') + '</p>');
-    o.push('</div>');
-    o.push('<ol class="flow__lanes" id="flow-lanes" data-mode="' + lay.mode + '" data-unit="' + lay.U + '" data-scale="' + lay.s + '">');
+    o.push('<ol class="flow__lanes" id="flow-lanes" data-mode="' + lay.mode + '" data-scale="' + lay.s + '">');
     model.lanes.forEach(function (l, i) { o.push(laneItem(l, lay.lanes[i], i, lay, fmt)); });
     o.push('</ol>');
     o.push('<figcaption class="flow__note" id="flow-cap">' + esc(model.disclaimer) + '</figcaption>');

@@ -1,52 +1,33 @@
-/* home: the landing page (PRD Section 7). Shared components (tape, tiles,
- * section heads, rule tables, pause control) come from /assets/ci.css; this
- * file holds the hero, the money-flow figure, the sticky steps, and the
- * landing sections. Motion runs only under prefers-reduced-motion:
- * no-preference, on the two named curves. */
+/* home: the landing page. Shared components (page header, tiles, section
+ * heads, rule tables) come from /assets/ci.css; this file holds the index
+ * reading with its history line, the four ledgers, the sticky steps, and the
+ * landing sections. */
 
-/* ================= release bar: AS OF first when it wraps (390) ================= */
-@media (max-width:767px){
-  .series-bar .sb-asof{order:-1;flex-basis:100%}
-  .series-bar .sb-asof .sep{display:none}
-}
-
-/* ================= hero ================= */
-.lp-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-8);padding:var(--s-8) 0 0}
+/* ================= index and ledgers ================= */
+.lp-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-10);padding-top:var(--s-6)}
 @media (min-width:1024px){
-  .lp-hero{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter);align-items:start;padding-top:var(--s-5)}
-  .lp-hero__lead{grid-column:1 / span 5}
-  .lp-hero .flow{grid-column:6 / span 7}
+  .lp-hero{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter);align-items:start}
+  .lp-index{grid-column:1 / span 5}
+  .lp-ledgers{grid-column:6 / span 7}
 }
-.thesis{font-family:var(--font-serif);font-weight:700;font-size:var(--t-display-size);line-height:var(--t-display-line);letter-spacing:-.015em;color:var(--ink);margin:0}
-@media (min-width:1024px){ .thesis{margin-right:calc(-1 * var(--gutter))} }
-.thesis-line{display:block;overflow:hidden;padding-bottom:var(--s-1);margin-bottom:calc(-1 * var(--s-1))}
-.thesis-in{display:block}
-.lp-index{margin-top:var(--s-6);border-top:2px solid var(--ink);padding-top:var(--s-3)}
-.lp-index__label{margin:0;font-family:var(--font-mono);font-size:var(--t-label-size);line-height:var(--t-label-line);font-weight:500;letter-spacing:var(--t-label-track);text-transform:uppercase;color:var(--muted)}
-.lp-index__row{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--s-2) var(--s-4);margin:var(--s-2) 0 0}
-.lp-num{position:relative;display:inline-block;min-width:4ch;font-family:var(--font-mono);font-weight:600;font-size:var(--t-num-hero-size);line-height:var(--t-num-hero-line);font-variant-numeric:tabular-nums;color:var(--ink)}
-.lp-num.is-ticking{color:transparent}
-.lp-num__tick{position:absolute;left:0;top:0;color:var(--ink)}
-.lp-index__delta{min-width:14ch;min-height:var(--t-num-xs-line);font-size:var(--t-num-xs-size);line-height:var(--t-num-xs-line)}
-.lp-index__window{margin:var(--s-2) 0 0;min-height:var(--t-meta-line);font-family:var(--font-mono);font-size:var(--t-meta-size);line-height:var(--t-meta-line);color:var(--muted)}
-.lp-num-cap{margin:var(--s-3) 0 0;font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted);max-width:46ch}
-.lp-num-how{display:inline-block;margin-top:var(--s-3);font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--accent);min-height:24px}
+.lp-index__row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-5);margin:var(--s-3) 0 0}
+.lp-num{min-width:4ch;font-family:var(--font-mono);font-weight:600;font-size:var(--t-num-hero-size);line-height:var(--t-num-hero-line);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lp-index__changes{display:grid;gap:var(--s-1)}
+.lp-index__delta{min-width:16ch;min-height:var(--t-num-xs-line);font-size:var(--t-num-xs-size);line-height:var(--t-num-xs-line)}
+.hx{display:block;margin-top:var(--s-4);overflow:visible}
+.hx path{fill:none;vector-effect:non-scaling-stroke}
+.hx-line{stroke:var(--navy);stroke-width:1.75;stroke-linejoin:round}
+.hx-base{stroke:var(--ink);stroke-width:1}
+.hx-ref{stroke:var(--control-line);stroke-width:1;stroke-dasharray:3 3}
+.hx-dot{fill:var(--accent)}
+.hx-t{font:500 var(--fs-12) var(--font-mono);fill:var(--muted)}
+.lp-num-cap{margin:var(--s-3) 0 0;font-size:var(--t-body-size);line-height:var(--t-body-line);color:var(--ink);max-width:52ch}
+.lp-index__window{margin:var(--s-2) 0 0;font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted)}
+.lp-num-how{display:inline-flex;align-items:center;min-height:32px;margin-top:var(--s-1);font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--accent)}
 
 /* ================= money-flow figure ================= */
 .flow{position:relative;margin:0;min-width:0}
-.flow__bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-4);padding-bottom:var(--s-2);border-bottom:1px solid var(--line)}
-.flow__pause{flex:none}
-.flow__pause .flow-i{width:20px;height:20px}
-.flow__pause .flow-i + .flow-i{display:none}
-.flow__pause.is-paused .flow-i{display:none}
-.flow__pause.is-paused .flow-i + .flow-i{display:inline}
-.flow__pause[aria-disabled="true"]{color:var(--muted);cursor:default}
-.flow__dot{margin:0;flex:1 1 20ch;font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted)}
-.flow__dot-mark{display:inline-block;width:8px;height:8px;margin-right:var(--s-2);border-radius:50%;background:var(--navy);vertical-align:middle}
-.flow__unit{font-family:var(--font-mono);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-
 .flow__lanes{position:relative;list-style:none;margin:0;padding:0}
-.flow__canvas{position:absolute;left:0;top:0;pointer-events:none}
 .flow-lane{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr) 88px;grid-template-areas:"label band value" "tools meta go";column-gap:var(--s-3);row-gap:var(--s-1);align-items:start;padding-top:var(--s-4)}
 .flow-lane__label{grid-area:label;min-width:0}
 .flow-lane__n{font-family:var(--font-mono);font-size:var(--t-label-size);line-height:var(--t-label-line);font-weight:500;color:var(--muted)}
@@ -57,12 +38,8 @@
 .flow-band.is-hatched .flow-band__fill{fill-opacity:1}
 .flow-hatch{stroke:var(--navy);stroke-width:1.2}
 .flow-band__edge{fill:none}
-.flow-band__dots circle{fill:var(--paper)}
-.flow-band.is-thin .flow-band__dots circle{fill:var(--ink)}
-.flow.is-animating .flow-band__dots{visibility:hidden}
 .flow-band__split{display:none}
 .flow-lane.is-split .flow-band__split{display:inline}
-.flow-lane.is-split .flow-band__dots{visibility:hidden}
 .flow-sw-0{fill:var(--accent);background:var(--accent)}
 .flow-sw-1{fill:var(--navy);background:var(--navy)}
 .flow-sw-o{fill:var(--muted);background:var(--muted)}
@@ -125,20 +102,28 @@
 /* ================= KPI tape ================= */
 .lp-tape{margin-top:var(--s-10)}
 .lp-tile .ci-tile__label,.lp-tile .ci-tile__value,.lp-tile .ci-tile__caption{display:block}
-.lp-tile .ci-tile__value.is-up{color:var(--pos)}
-.lp-tile .ci-tile__value.is-down{color:var(--neg)}
+.lp-tape .ci-tape{border-top-width:1px}
+.lp-tile .ci-tile__label{font:500 var(--t-body-sm-size)/var(--t-body-sm-line) var(--font-sans);letter-spacing:0;text-transform:none}
+.lp-tile .ci-tile__value{margin-top:var(--s-1)}
+.lp-tile .ci-tile__caption{max-width:30ch}
+.lp-tile:first-child{padding-left:0}
+@media (max-width:1023px){
+  .lp-tile:nth-child(odd){padding-left:0}
+}
 
 /* ================= sections ================= */
-.lp-sec{margin-top:var(--section)}
+.lp-sec{margin-top:var(--section);border-top:1px solid var(--ink);padding-top:var(--s-4)}
 .lp-sec .sec-head h2{margin:0}
-.lp-sec .ci-num{display:inline-block;margin-right:var(--s-3);vertical-align:baseline}
 
-/* 01 How money moves */
+/* How money moves */
 .steps{margin-top:var(--s-4)}
 .steps__list{list-style:none;margin:0;padding:0}
 .step{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);padding:var(--s-5) 0;border-bottom:1px solid var(--line)}
 .step:last-child{border-bottom:0}
 .step__art{max-width:200px}
+@media (max-width:767px){
+  .step{grid-template-columns:72px minmax(0,1fr);gap:var(--s-4)}
+}
 .step__svg,.steps__art{display:block;width:100%;height:auto;color:var(--ink)}
 .step__h{margin:0;font-family:var(--font-serif);font-weight:600;font-size:var(--t-h3-size);line-height:var(--t-h3-line);color:var(--ink)}
 .step__n{display:inline-block;margin-right:var(--s-3);font-family:var(--font-mono);font-size:var(--t-label-size);font-weight:500;color:var(--muted)}
@@ -167,26 +152,7 @@
   .steps__frame .steps__art.is-on{opacity:1}
 }
 
-/* 02 This month */
-.month{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--s-4) 0 0;border-top:1px solid var(--ink)}
-.month__item{padding:var(--s-4) var(--s-4) var(--s-3) 0;border-right:1px solid var(--line)}
-.month__item + .month__item{padding-left:var(--s-4)}
-.month__item:last-child{border-right:0}
-.month dt{font-family:var(--font-mono);font-size:var(--t-label-size);line-height:var(--t-label-line);font-weight:500;letter-spacing:var(--t-label-track);text-transform:uppercase;color:var(--muted)}
-.month dd{margin:0}
-.month__v{margin-top:var(--s-2);min-height:var(--t-num-md-line);font-family:var(--font-mono);font-size:var(--t-num-md-size);line-height:var(--t-num-md-line);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.month__cap{margin-top:var(--s-1);font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted)}
-.lp-more{margin:var(--s-3) 0 0;font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line)}
-.lp-more a{display:inline-flex;align-items:center;min-height:24px;color:var(--accent)}
-@media (max-width:767px){
-  .month{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .month__item:nth-child(2n){border-right:0}
-  .month__item:nth-child(2n+1){padding-left:0}
-  .month__item:nth-child(n+3){border-top:1px solid var(--line)}
-  .lp-more a{min-height:44px}
-}
-
-/* 03 Questions this answers */
+/* Questions this answers */
 .lp-audience .ci-table-wrap{margin-top:var(--s-4)}
 .aud td,.aud th{font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line)}
 .aud td{padding:var(--s-1) var(--s-2);min-height:24px}
@@ -194,8 +160,13 @@
 .aud__group{padding:var(--s-4) var(--s-2) var(--s-1);font-family:var(--font-mono);font-size:var(--t-label-size);line-height:var(--t-label-line);font-weight:600;letter-spacing:var(--t-label-track);text-transform:uppercase;color:var(--ink);text-align:left;border-bottom:1px solid var(--line)}
 .aud th.aud__group{position:static;background:none}
 .aud tbody:first-of-type .aud__group{padding-top:var(--s-2)}
+.aud .grp-row th.aud__group{border-top:0;background:none;padding-left:0;font-family:var(--font-sans);font-size:var(--t-body-size);line-height:var(--t-body-line);letter-spacing:0;text-transform:none}
+.aud td:first-child,.aud thead th:first-child{padding-left:0}
+@media (max-width:767px){
+  .aud .grp-row th.aud__group{display:block;padding:0;border:0}
+}
 
-/* 04 Methodology and sources */
+/* Methodology and sources */
 .msrc{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-6);margin-top:var(--s-4)}
 @media (min-width:768px){ .msrc{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .msrc__list{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
@@ -212,18 +183,7 @@
 .ci-footer{margin-top:var(--section)}
 
 /* ================= motion (gated) ================= */
-@property --etch{syntax:"<percentage>";inherits:false;initial-value:110%}
 @media (prefers-reduced-motion:no-preference){
-  /* headline: each line rises inside its mask, 520ms, 40ms apart (cairn) */
-  .thesis-in{animation:lp-rise 520ms var(--ease-expressive) both}
-  .thesis-line + .thesis-line .thesis-in{animation-delay:40ms}
-  @keyframes lp-rise{from{transform:translateY(105%)}to{transform:none}}
-  /* etch: the drawing is wiped in left to right, the way money moves (toile, cut to 0.8s, once) */
-  .flow__lanes{animation:flow-etch 800ms var(--ease-expressive) 200ms backwards}
-  @keyframes flow-etch{
-    from{--etch:0%;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--etch) - 8%),transparent var(--etch));mask-image:linear-gradient(90deg,#000 calc(var(--etch) - 8%),transparent var(--etch))}
-    to{--etch:110%;-webkit-mask-image:linear-gradient(90deg,#000 calc(var(--etch) - 8%),transparent var(--etch));mask-image:linear-gradient(90deg,#000 calc(var(--etch) - 8%),transparent var(--etch))}
-  }
   /* reveals: set up by home.js only for items below the fold */
   .ci-motion [data-reveal].is-pre{opacity:0;transform:translateY(8px)}
   .ci-motion [data-reveal].is-pre.is-in{opacity:1;transform:none;transition:opacity var(--dur-slow) var(--ease-expressive) var(--rv-delay,0ms),transform var(--dur-slow) var(--ease-expressive) var(--rv-delay,0ms)}
@@ -231,10 +191,5 @@
 
 @media (forced-colors:active){
   .flow-band__fill,.flow-sw-0,.flow-sw-1,.flow-sw-o,.flow__scale-bar rect{fill:CanvasText}
-  .flow-band__dots circle{fill:Canvas}
   .flow-def__panel,.flow-split{border-color:CanvasText}
-}
-@media print{
-  .flow__pause,.flow__canvas{display:none !important}
-  .flow.is-animating .flow-band__dots{visibility:visible}
 }

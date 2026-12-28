@@ -62,5 +62,15 @@
   {"page":"analysis","figure":"#adj-reading","why":"Same three figures; the sentence now names the 2019 cost level."},
   {"page":"analysis","figure":"#conv-reading","why":"Shorter reading; each figure it keeps is unchanged."},
   {"page":"analysis","figure":"#esc-sub","why":"The 30-project minimum moved into the method note."},
-  {"page":"analysis","figure":"#schedpace-cap","why":"The agency count is stated in the reading."}
+  {"page":"analysis","figure":"#schedpace-cap","why":"The agency count is stated in the reading."},
+  {"page":"home","figure":"#lp-index-cap","why":"The month is stated in the header line."},
+  {"page":"home","figure":"#kpi-yoy-cap","why":"Now names the month compared against."},
+  {"page":"home","figure":"#h-steps","why":"Section numbers are gone."},
+  {"page":"home","figure":"#h-audience","why":"Section numbers are gone."},
+  {"page":"home","figure":"#h-method","why":"Section numbers are gone."},
+  {"page":"home","figure":"#h-month","why":"Dropped: it repeated a figure shown higher on the page."},
+  {"page":"home","figure":"#mo-new-cap","why":"Moved into the tile under the drawing."},
+  {"page":"home","figure":"#mo-pipe","why":"Dropped: it repeated a figure shown higher on the page."},
+  {"page":"home","figure":"#mo-pipe-cap","why":"Dropped: it repeated a figure shown higher on the page."},
+  {"page":"home","figure":"#mo-cover","why":"Dropped: it repeated a figure shown higher on the page."}
 ]

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Stamps the Home page's data-bearing markup at authoring time (PRD 7.5): the
-// static money-flow figure between <!-- home:flow --> markers, and the text of
+// static money-flow figure between <!-- home:flow --> markers, the index history
+// line between <!-- home:history --> markers, and the text of
 // every element carrying data-home="<key>" (index value, as-of dates, tape and
 // section values). The page then works without JavaScript; home.js replaces a
 // value at load only when the data has moved on.
@@ -29,6 +30,7 @@ const Svg = require(join(ROOT, 'assets', 'flow', 'flow-svg.js'));
 const Data = require(join(ROOT, 'assets', 'flow', 'flow-data.js'));
 const Stamp = require(join(ROOT, 'assets', 'flow', 'flow-stamp.js'));
 const BuildFlow = require(join(ROOT, 'tools', 'build-flow.js'));
+const indexLine = require(join(ROOT, 'tools', 'index-line.js'));
 
 const rd = (f) => { const p = join(ROOT, 'data', f); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; };
 const pc = rd('precomputed.json');
@@ -62,6 +64,8 @@ const before = readFileSync(file, 'utf8');
 let html = before.replace(/<!-- home:flow -->[\s\S]*?<!-- \/home:flow -->/, () => `<!-- home:flow -->\n  ${fig}\n  <!-- /home:flow -->`);
 if (html === before && !/<!-- home:flow -->/.test(before)) throw new Error('index.html: missing <!-- home:flow --> markers');
 
+html = html.replace(/<!-- home:history -->[\s\S]*?<!-- \/home:history -->/, () => `<!-- home:history -->${indexLine(rd('index-history.json'), pc, fmt)}<!-- /home:history -->`);
+
 const vals = Stamp.values(pc, cb && cb.meta, model, fmt);
 const seen = new Set();
 html = html.replace(/(<([a-z0-9]+)\b[^>]*\sdata-home="([a-z0-9-]+)"[^>]*>)([^<]*)(<\/\2>)/g, (m, open, tag, key, text, close) => {
@@ -79,6 +83,6 @@ if (process.argv.includes('--check')) {
   console.log('render-flow: index.html current');
 } else {
   if (html !== before) writeFileSync(file, html);
-  console.log(`render-flow: ${html === before ? 'unchanged' : 'index.html stamped'}; U=${fmt(lay.U, 'money')} dots=${lay.dotsTotal} scale=${fmt(lay.scale.amount, 'money')}@${lay.scale.px.toFixed(1)}px lanes=` +
+  console.log(`render-flow: ${html === before ? 'unchanged' : 'index.html stamped'}; scale=${fmt(lay.scale.amount, 'money')}@${lay.scale.px.toFixed(1)}px lanes=` +
     model.lanes.map((l) => `${l.id}:${l.missing ? 'missing' : fmt(l.value, 'money')}`).join(' '));
 }
