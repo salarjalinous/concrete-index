@@ -273,8 +273,8 @@ function renderProjects(rows){
       <div class="t-sub">${esc(agencyLabel(r.agency))} · ${esc(r.borough)} · ${esc(r.cat)}${words.length ? ' · ' + esc(r.fmsId) : ''}</div>
     </td>
     <td role="cell" class="st-l">${esc(r.bucket)}</td>
-    <td role="cell" class="num amt st-m" data-l="Budget">${fmtMoney(r.budget)}</td>
-    <td role="cell" class="num amt st-r">${fmtMoney(r.unspent)}</td>
+    <td role="cell" class="num amt st-m" data-l="Budget" data-csv="${r.budget}">${fmtMoney(r.budget)}</td>
+    <td role="cell" class="num amt st-r" data-csv="${r.unspent}">${fmtMoney(r.unspent)}</td>
   </tr>`).join('');
 }
 

@@ -504,9 +504,9 @@ function renderVelocity(){
   }
   document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr role="row">
     <td role="cell" class="st-l"><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
-    <td role="cell" class="num amt st-r">${fmtMoney(r.pipe)}</td>
-    <td role="cell" class="num amt st-h" data-l="Spent">${r.sp >= MIN_SHOWN_SPEND ? fmtMoney(r.sp) : '<span class="na">–</span>'}</td>
-    <td role="cell" class="num amt st-h" data-l="Awarded">${r.aw!==undefined ? fmtMoney(r.aw) : '–'}</td>
+    <td role="cell" class="num amt st-r" data-csv="${r.pipe}">${fmtMoney(r.pipe)}</td>
+    <td role="cell" class="num amt st-h" data-l="Spent" data-csv="${r.sp >= MIN_SHOWN_SPEND ? r.sp : ''}">${r.sp >= MIN_SHOWN_SPEND ? fmtMoney(r.sp) : '<span class="na">–</span>'}</td>
+    <td role="cell" class="num amt st-h" data-l="Awarded" data-csv="${r.aw!==undefined ? r.aw : ''}">${r.aw!==undefined ? fmtMoney(r.aw) : '–'}</td>
     <td role="cell" class="num st-h" data-l="Backlog, years">${r.yrs===null?'–':r.yrs.toFixed(1)}</td>
   </tr>`).join('');
 }

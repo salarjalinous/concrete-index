@@ -15,11 +15,12 @@
 <meta property="og:title" content="Analysis · The Concrete Index">
 <meta property="og:description" content="The Concrete Index of new NYC construction awards, its cost-adjusted version, seasonality, pipeline conversion, budget growth, and pace of contract payments.">
 <meta property="og:url" content="https://concreteindex.co/analysis/">
-<meta property="og:image" content="https://concreteindex.co/og-image.png">
+<meta property="og:image" content="https://concreteindex.co/assets/og/analysis.png">
+<meta property="og:image:alt" content="Analysis · The Concrete Index">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://concreteindex.co/og-image.png">
+<meta name="twitter:image" content="https://concreteindex.co/assets/og/analysis.png">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -99,6 +100,7 @@
       <p class="ci-read" id="idx-reading"></p>
       <div class="chart-box tall"><canvas id="chart-idx" data-ci-col="Month" data-ci-val="Index"></canvas></div>
       <div class="ci-foot"><details class="ci-how" id="how-its-calculated"><summary>How this is measured</summary><p class="tnote">Each point is a geometric blend of two trailing-twelve-month series, new-award dollar value and new-award count: index = 100 × √[(value-TTM ÷ value-2019) × (count-TTM ÷ count-2019)]. Renewals and $500M-plus megaprojects are excluded so it tracks genuinely new demand, and the geometric mean keeps either series from dominating. Read it as a relative level against the 2019 = 100 baseline, not a dollar amount; the series is nominal.</p>
+        <p class="tnote">The whole monthly series is also a file at a fixed address, rebuilt each night: <a href="/data/concrete-index-history.csv" download>concrete-index-history.csv</a>.</p>
         <p class="tnote">The Concrete Index is a geometric blend of two trailing-twelve-month measures of new public construction work reaching the market: the dollar value of new awards and the count of new awards. Renewals and extensions are dropped by selection method, and single megaprojects of $500M and above are excluded, so the reading tracks genuinely new demand rather than one large commitment. Both components are taken relative to their 2019 baseline and combined as <code>100 × √[(value ÷ value-2019) × (count ÷ count-2019)]</code>, so 2019 reads 100 and the geometric mean keeps either side from running the number on its own. That baseline is the average of the twelve trailing-twelve-month readings dated January through December 2019, not the 2019 calendar-year total; because every reading looks back a full year, the base draws on award activity from February 2018 onward. Basing the series on the same trailing-twelve footing as every other point on the line is what keeps the comparison like for like. It is computed live from City Record award notices, deduplicated to one record per procurement on the <code>pin</code> so the same award is never counted twice.</p></details></div>
     </div>
   </section>

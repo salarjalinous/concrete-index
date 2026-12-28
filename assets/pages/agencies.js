@@ -516,7 +516,7 @@ function renderVendors(award){
     const vs = [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
     return vs.map(v=>`<tr>
       <td><a class="t-title" href="/contractors/?q=${encodeURIComponent(v[0])}" title="See this contractor's full award history">${esc(v[0])}</a></td>
-      <td class="num amt">${fmtMoney(v[1])}</td>
+      <td class="num amt" data-csv="${v[1]}">${fmtMoney(v[1])}</td>
       <td class="num">${groupTotal>0 ? fmtPct(v[1]/groupTotal) : '–'}</td></tr>`).join('');
   }
   const sections = [];
@@ -570,9 +570,9 @@ function renderVelocityRanking(){
   // full table
   document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr role="row">
     <td role="cell" class="st-l"><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
-    <td role="cell" class="num amt st-r">${fmtMoney(r.pipe)}</td>
+    <td role="cell" class="num amt st-r" data-csv="${r.pipe}">${fmtMoney(r.pipe)}</td>
     <td role="cell" class="num amt st-h" data-l="Spent">${fmtSpendCell(r.sp)}</td>
-    <td role="cell" class="num amt st-h" data-l="Awarded">${(velState.awardsOk && r.aw!==undefined) ? fmtMoney(r.aw) : '–'}</td>
+    <td role="cell" class="num amt st-h" data-l="Awarded" data-csv="${(velState.awardsOk && r.aw!==undefined) ? r.aw : ''}">${(velState.awardsOk && r.aw!==undefined) ? fmtMoney(r.aw) : '–'}</td>
     <td role="cell" class="num st-h" data-l="Backlog, years">${r.yrs===null?'–':r.yrs.toFixed(1)}</td>
     <td role="cell" class="num st-h payvel-cell" data-l="Days to 50% paid" data-code="${esc(r.code)}">–</td>
   </tr>`).join('');
@@ -640,7 +640,7 @@ function renderBorough(focusBoro){
     const w = (r.dollars/barMax*100).toFixed(1);
     return `<tr class="boro-row${isMulti?' multi':''}" data-boro="${esc(r.borough)}">
       <td><span class="t-title">${esc(r.borough)}</span></td>
-      <td class="num bg-cell"><span class="bg-bar" data-ci-style="width:${w}%"></span><span class="amt">${r.dollars>0?fmtMoney(r.dollars):'–'}</span></td>
+      <td class="num bg-cell" data-csv="${r.dollars}"><span class="bg-bar" data-ci-style="width:${w}%"></span><span class="amt">${r.dollars>0?fmtMoney(r.dollars):'–'}</span></td>
       <td class="num">${r.dollars>0 ? fmtPct(r.concentration) : '–'}</td></tr>`;
   }).join('');
 

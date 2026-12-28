@@ -56,6 +56,13 @@ function apply(pre, fields){
   return out;
 }
 
+/* The same series as a file for analysts, on the address the Analysis page links. */
+function writeCsv(dir){
+  const h = JSON.parse(fs.readFileSync(path.join(dir, 'index-history.json'), 'utf8'));
+  const rows = h.months.map((m, i) => m + ',' + h.levels[i]);
+  fs.writeFileSync(path.join(dir, 'concrete-index-history.csv'), 'month,index_level_2019_100\r\n' + rows.join('\r\n') + '\r\n');
+}
+
 if(require.main === module){
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
   const dir = arg('--data', 'data');
@@ -71,8 +78,9 @@ if(require.main === module){
     const hist = path.join(dir, 'index-history.json');
     fs.writeFileSync(hist + '.tmp', JSON.stringify(history(pre, rows)));
     fs.renameSync(hist + '.tmp', hist);
+    writeCsv(dir);
   }
   console.log('index points', r.ok ? JSON.stringify(r.fields) : 'null');
 }
 
-module.exports = { points, apply, history, FIELDS };
+module.exports = { writeCsv, points, apply, history, FIELDS };
