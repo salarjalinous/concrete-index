@@ -75,5 +75,7 @@
   {"page":"home","figure":"#mo-cover","why":"Dropped: it repeated a figure shown higher on the page."},
   {"page":"bidding","figure":"#asof","why":"The open count moved to the line above the list; the header states the date it was read."},
   {"page":"bidding","figure":"#list","why":"Same notices, regrouped by deadline; descriptions open on request."},
-  {"page":"bidding","figure":"#dropped-note","why":"Folded into \"How this is measured\"; the wording is unchanged."}
+  {"page":"bidding","figure":"#dropped-note","why":"Folded into \"How this is measured\"; the wording is unchanged."},
+  {"page":"contractors-restani","figure":"#chips","why":"the line above the names says how many match"},
+  {"page":"contractors-restani","figure":"table tbl-recent: *","why":"award notices link to their registered contract and show its date; same-day notices now keep a fixed order"}
 ]

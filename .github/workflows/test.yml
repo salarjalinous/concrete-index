@@ -37,7 +37,7 @@ jobs:
         env:
           TZ: ${{ matrix.tz }}
           STRICT_PAGES: '1'
-        run: node --test test/methodology.test.js test/builders.test.js test/flow.test.js test/bidding.test.js test/links.test.js test/search.test.js
+        run: node --test test/methodology.test.js test/builders.test.js test/flow.test.js test/bidding.test.js test/links.test.js test/search.test.js test/registered.test.js
       - name: Formatter parity (ci.fmt against every page format)
         run: node tools/test-fmt.mjs
 

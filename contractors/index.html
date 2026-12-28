@@ -72,8 +72,8 @@
     <input id="q" type="search" placeholder="Try a contractor name" autocomplete="off" aria-label="Contractor name" aria-describedby="q-sent">
     <button id="go">Search</button>
   </div>
-  <p class="hint" id="q-sent">Search text is sent to NYC Open Data and, for the MTA and State section, to Open NY.</p>
-  <p class="hint">Matches the vendor name as published in the City Record. Where we can confirm by hand that several names belong to the same firm, they roll up under one parent total; every underlying name is listed below the profile.</p>
+  <div id="lookup-hints"><p class="hint" id="q-sent">Search text is sent to NYC Open Data and, for the MTA and State section, to Open NY.</p>
+  <p class="hint">Matches the vendor name as published in the City Record. Where we can confirm by hand that several names belong to the same firm, they roll up under one parent total; every underlying name is listed below the profile.</p></div>
 </div>
 
 <!-- ===== Contractor lookup (lead section). Independent of the market data load
@@ -120,6 +120,19 @@
         <div class="readstrip" id="cbk-strip"></div>
         <div class="cbk-asof" id="cbk-asof" data-ci-hide></div>
         <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Three different measures of this firm's City work, shown side by side and never added together. The award-notice value is the amount stated when a contract is awarded. Registered is the contract value the Comptroller has registered. Paid to date is how much the City has actually disbursed against those registered contracts. Each answers a different question, and the gaps between them are normal.</p><p class="tnote" id="cbk-note"></p></details></div>
+      </div>
+    </section>
+    <section class="grid" id="reg-section" data-ci-hide>
+      <div class="card">
+        <div class="sec-head"><h2>Registered contracts</h2><span class="cap" id="reg-cap"></span></div>
+        <p class="ci-read" id="reg-read"></p>
+        <table id="tbl-registered" class="ci-stack">
+          <thead><tr><th>Registered</th><th>Contract</th><th>Agency</th><th class="num">Current amount</th><th class="num">Paid to date</th><th class="num">% paid</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button type="button" class="ci-btn u-mt-3" id="reg-more" data-ci-hide></button>
+        <p class="t-sub u-mt-3" id="reg-names"></p>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">City construction contracts in the nightly Checkbook NYC file whose vendor name is the same as this firm's after the site's name rules: case, spacing, periods and commas are ignored, and spellings confirmed by hand as one firm are joined. A contract registered under any other spelling is not listed, so an absence here is not evidence that no contract exists. Each line opens the contract's dates, amounts and payments. Percent paid is paid to date over the current amount; it is not percent complete. An award notice links to a registered contract only where both records carry the identical PIN.</p></details></div>
       </div>
     </section>
     <section class="grid" id="ny-section" data-ci-hide>
@@ -270,6 +283,8 @@
       <p>The contractor lookup at the top of the page comes from the New York City Record Recent Contract Awards dataset (NYC Open Data <code>qyyg-4tf5</code>), limited to awards in Construction categories. Many firms appear under several spellings of their name, and a single firm group can file under more than one legal entity. Where we can confirm by hand that several names belong to the same firm, they roll up under one parent total and every underlying name and its amount is listed, so nothing is hidden. Grouping is a fixed, verified list of name variants, not automated name-matching or any statistical guess; we group only on a distinctive shared identifier or an unmistakable spelling variation of the same company, and when a connection is uncertain we leave the names separate. Each amount is the value stated in the award notice, a floor rather than a running total of work performed or paid, so a group's total is a lower bound. The School Construction Authority and the Port Authority remain out of scope for naming a contractor, because those datasets carry no vendor field.</p>
       <h3>Contractor lookup &middot; registered and paid</h3>
       <p>The award-notice figure is queried live from the City Record on each load. The registered and paid figures come from Checkbook NYC, the Comptroller's public ledger of registered and paid amounts, which a browser cannot call directly: it allows no cross-origin request and returns a paged XML feed. An automated job fetches and normalizes it server-side every night and writes a compact static file the lookup reads. That job reconciles each Checkbook vendor name to the same parent groups used here through the same <code>normName()</code> normalization the award record uses, so the three measures line up against one contractor. A group with no exact name match after normalization shows no Checkbook figure rather than a guess.</p>
+      <h3>Contractor lookup &middot; registered contracts</h3>
+      <p>The list of a firm's registered contracts is read from the nightly Checkbook NYC contract file behind the “<a href="/contracts/">Contracts</a>” page. A contract is listed when its vendor name is the same as the firm's after normalization, or is a spelling confirmed by hand as the same firm; a resemblance is never enough. The spellings the contracts were registered under are printed below the list. An award notice links to a registered contract only where both records carry the identical PIN.</p>
       <h3>Contractor lookup &middot; MTA &amp; State public work</h3>
       <p>The MTA and State figures come from New York State open data on <code>data.ny.gov</code>: MTA Procurements (<code>twsw-2mqa</code>) and the State University Construction Fund contracts (<code>cfjm-ii27</code>), both limited to the Design and Construction/Maintenance procurement type. These datasets name the awarded contractor, so they close the contractor-naming gap that City sources leave on authority work. They are reported through the Public Authorities Reporting Information System, which re-reports every active contract each fiscal year with a growing cumulative spend, so figures here are deduplicated to one record per contract at its latest fiscal-year report; summing the raw rows would multi-count. They are a separate ledger from the City and Checkbook figures and are never added to them, because they sit on different books. A firm with no exact name match after normalization shows nothing here rather than a guess. The three measures, award-notice value, registered, and paid to date, are never summed; this is the public demand-side view of a contractor and says nothing about costs, margins, bonding capacity, or performance.</p>
       <p>The Concrete Index is an independent personal project built on public data. It is not affiliated with, endorsed by, or speaking for any employer, and nothing here is any employer's assessment of any named company.</p>

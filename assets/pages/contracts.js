@@ -32,27 +32,8 @@ function denom(c){
 }
 
 /* ================= pure data ops (exercised by the test harness) ================= */
-/* The scope (purpose) field occasionally holds a City staff contact instead of a
-   description. Emails and phone numbers are never shown: a segment carrying one
-   is dropped, and so is a bare person-name segment next to it. The data file is
-   left as published; this runs at render and search time only. */
-var CONTACT_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
-var CONTACT_PHONE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b(?:\s*(?:x|ext\.?)\s*\d{1,6})?/i;
-var NAME_LIKE = /^(?:[A-Z][A-Za-z'.-]*\s+){1,3}[A-Z][A-Za-z'.-]*$/;
-function scrubContact(s){
-  s = s == null ? '' : String(s);
-  if(!CONTACT_EMAIL.test(s) && !CONTACT_PHONE.test(s)) return s;
-  var parts = s.split(/\s*[,;|]\s*/);
-  var hit = parts.map(function(p){ return CONTACT_EMAIL.test(p) || CONTACT_PHONE.test(p); });
-  var kept = parts.filter(function(p, i){
-    if(hit[i] || !p) return false;
-    var nextToHit = (i > 0 && hit[i-1]) || (i < parts.length - 1 && hit[i+1]);
-    return !(nextToHit && NAME_LIKE.test(p.trim()));
-  });
-  return kept.join(', ').trim();
-}
 function scopeText(c){
-  if(c.__scope === undefined) c.__scope = scrubContact(c.purpose);
+  if(c.__scope === undefined) c.__scope = ci.scrubContact(c.purpose);
   return c.__scope;
 }
 /* substring match across the four searchable fields, case-insensitive */
@@ -444,7 +425,7 @@ function boot(){
 
 /* expose pure ops for the Node test harness (no effect in the browser) */
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = { scopeText: scopeText, matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct };
+  module.exports = { matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct };
 }
 if(typeof document !== 'undefined'){
   if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
