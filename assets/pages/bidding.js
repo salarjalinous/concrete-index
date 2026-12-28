@@ -3,7 +3,13 @@ const API = 'https://data.cityofnewyork.us/resource/3khw-qi8f.json';
 const HARD = 'Construction/Construction Services';
 const state = { scope:'', agency:'', trade:'', boro:'', fresh:false, q:'', rows:[], dropped:0 };
 
-function stripHtml(s){ const d=document.createElement('div'); d.innerHTML=s||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); }
+// Notice markup is parsed for its text only: a template's content is inert, and style attributes
+// are renamed first, since the browser reports each one the security policy blocks.
+function stripHtml(s){
+  const t = document.createElement('template');
+  t.innerHTML = (s||'').replace(/<[^>]*>/g, tag => tag.replace(/([\s"'])style\s*=/gi, '$1 data-style='));
+  return (t.content.textContent||'').replace(/\s+/g,' ').trim();
+}
 function esc(s){ const d=document.createElement('div'); d.textContent=String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
 const DASH = '–';
 // Trim a raw field; treat blanks and literal null/undefined strings as empty.
