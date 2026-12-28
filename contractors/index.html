@@ -59,15 +59,14 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-CONTRACTORS</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CITY RECORD (qyyg-4tf5), DAILY · CHECKBOOK, NIGHTLY · DATA.NY.GOV, ON LOOKUP</b><span class="sep">·</span>LOOKUP&nbsp;·&nbsp;<b>EVERY NOTICE</b><span class="sep">·</span>MARKET&nbsp;·&nbsp;<b>ONE PER PIN</b></div>
-</div>
+<main id="content" class="ci-open" tabindex="-1">
 
-<main id="content" tabindex="-1">
-
-<div class="wrap hero">
-  <h1>One contractor's record, and the market around it.</h1>
-  <p class="sub">Look up a contractor's public award record across City and State construction, then read how award dollars and counts spread across the market by award-size band. The contractor lookup comes first; the market view follows. Awardee names in the market section are a grouping key only and are never published, ranked, or scored.</p>
+<div class="wrap">
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>Look up a contractor</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">A firm's public award, registration and payment record across City, MTA and State construction, followed by how awards are spread by size.</p>
+    <p class="ci-head__src">Sources: <a href="/sources/">City Record, Checkbook NYC and Open NY</a>. Award notices updated daily, payments nightly.</p>
+  </header>
   <div class="searchbar">
     <input id="q" type="search" placeholder="Try a contractor name" autocomplete="off" aria-label="Contractor name" aria-describedby="q-sent">
     <button id="go">Search</button>
@@ -86,10 +85,10 @@
 
   <section id="starter" class="grid">
     <div class="card">
-      <div class="sec-head"><h2>Contractor lookup &middot; most awarded, trailing twelve months</h2><span class="cap">TOP 12 &middot; USD</span></div>
-      <div class="h-sub">A starting point: tap any name for its full award record. Same set of awards the market-structure section below reads.</div>
+      <div class="sec-head"><h2>Most awarded, past twelve months</h2><span class="cap">12 vendors, by award value</span></div>
+      <p class="ci-read">Choose a name to open its full award record.</p>
       <div class="starter" id="starter-list"></div>
-      <div class="tnote">The twelve vendors with the most City Record construction award value over the trailing twelve fully-elapsed months, by the name as published (not yet grouped across spellings). This list reads the same universe as the market-structure section below: one record per procurement, renewal and extension notices held out, and single awards of $500M or more excluded, so no firm can lead a list the analysis underneath it never counts. Tap one to open its full profile, where the firm's name variants, Checkbook figures, and MTA/State work are rolled together.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The twelve vendors with the most City Record construction award value over the trailing twelve fully-elapsed months, by the name as published (not yet grouped across spellings). This list reads the same universe as the market-structure section below: one record per procurement, renewal and extension notices held out, and single awards of $500M or more excluded, so no firm can lead a list the analysis underneath it never counts. Tap one to open its full profile, where the firm's name variants, Checkbook figures, and MTA/State work are rolled together.</p></details></div>
     </div>
   </section>
 
@@ -107,26 +106,26 @@
     </section>
     <section class="grid" id="city-readcard">
       <div class="card">
-        <div class="sec-head"><h2>What the award record shows</h2><span class="cap">PUBLIC RECORD &middot; DEMAND SIGNALS</span></div>
-        <div class="h-sub">Three readings drawn straight from the public award record: how this contractor's largest jobs compare to its recent norm, how concentrated its work is by agency, and how often it has appeared as a winner. They describe what the City has hired the firm to do. They are not a credit opinion, a bonding judgment, or a prequalification, and nothing here scores or ranks the contractor.</div>
+        <div class="sec-head"><h2>What the award record shows</h2><span class="cap">From award notices</span></div>
+        <p class="ci-read">What the City has hired this firm to do. This is not a credit opinion, a bonding judgment, or a prequalification, and nothing here scores or ranks the contractor.</p>
         <div class="readstrip" id="readstrip"></div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Three readings drawn straight from the public award record: how this contractor's largest jobs compare to its recent norm, how concentrated its work is by agency, and how often it has appeared as a winner. They describe what the City has hired the firm to do. They are not a credit opinion, a bonding judgment, or a prequalification, and nothing here scores or ranks the contractor.</p></details></div>
       </div>
     </section>
     <section class="grid" id="cbk-section">
       <div class="card">
-        <div class="sec-head"><h2>Registered and paid</h2><span class="cap">CHECKBOOK NYC &middot; USD</span></div>
-        <div class="h-sub">Three different measures of this firm's City work, shown side by side and never added together. The award-notice value is the amount stated when a contract is awarded. Registered is the contract value the Comptroller has registered. Paid to date is how much the City has actually disbursed against those registered contracts. Each answers a different question, and the gaps between them are normal.</div>
+        <div class="sec-head"><h2>Registered and paid</h2><span class="cap">Checkbook NYC</span></div>
+        <p class="ci-read">Three separate measures of the same firm, never added together.</p>
         <div class="readstrip" id="cbk-strip"></div>
-        <div class="cbk-asof mono" id="cbk-asof" data-ci-hide></div>
-        <div class="h-sub u-mt-3 u-mb-0" id="cbk-note"></div>
+        <div class="cbk-asof" id="cbk-asof" data-ci-hide></div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Three different measures of this firm's City work, shown side by side and never added together. The award-notice value is the amount stated when a contract is awarded. Registered is the contract value the Comptroller has registered. Paid to date is how much the City has actually disbursed against those registered contracts. Each answers a different question, and the gaps between them are normal.</p><p class="tnote" id="cbk-note"></p></details></div>
       </div>
     </section>
     <section class="grid" id="ny-section" data-ci-hide>
       <div class="card">
-        <div class="sec-head"><h2>MTA &amp; State public work</h2><span class="cap">DATA.NY.GOV &middot; USD</span></div>
-        <div class="h-sub">Public construction work this firm has done for the MTA and New York State, named in the State's open-data record. This is a separate ledger from the City figures above and is never added to them. Heavy-civil firms whose New York work runs through the authorities can read low or empty in the City and Checkbook views precisely because their work shows up here instead.</div>
+        <div class="sec-head"><h2>MTA &amp; State public work</h2><span class="cap">Open NY</span></div>
+        <p class="ci-read">A separate ledger from the City figures above, never added to them.</p>
         <div class="readstrip" id="ny-strip"></div>
-        <div class="h-sub u-mt-3 u-mb-0" id="ny-note"></div>
         <details class="members u-mt-3" id="ny-members" data-ci-hide>
           <summary><span>Contracts included, by source</span><span class="u-flex-center u-gap-2"><span class="mcap" id="ny-members-cap"></span><span class="caret">&#9656;</span></span></summary>
           <div class="mbody">
@@ -136,27 +135,28 @@
             </table>
           </div>
         </details>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Public construction work this firm has done for the MTA and New York State, named in the State's open-data record. This is a separate ledger from the City figures above and is never added to them. Heavy-civil firms whose New York work runs through the authorities can read low or empty in the City and Checkbook views precisely because their work shows up here instead.</p><p class="tnote" id="ny-note"></p></details></div>
       </div>
     </section>
     <section class="grid two" id="city-charts">
       <div class="card">
-        <div class="sec-head"><h2>Awarded value by year</h2><span class="cap">BY YEAR &middot; USD</span></div>
-        <div class="h-sub">Total award value published for this group in each calendar year</div>
+        <div class="sec-head"><h2>Awarded value by year</h2><span class="cap">By calendar year</span></div>
+        <p class="ci-read" id="year-read"></p>
         <div class="chart-box"><canvas id="chart-year" data-ci-col="Year" data-ci-val="Awarded value"></canvas></div>
-        <div class="tnote">Each bar sums every City Record award notice for the group in one year. A procurement published in more than one notice counts each time, so these totals can run above the one-per-procurement figures in the market section below. These are award-notice values, not paid amounts.</div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar sums every City Record award notice for the group in one year. A procurement published in more than one notice counts each time, so these totals can run above the one-per-procurement figures in the market section below. These are award-notice values, not paid amounts.</p></details></div>
       </div>
       <div class="card">
-        <div class="sec-head"><h2>Agency mix</h2><span class="cap">TOP 6 &middot; USD</span></div>
-        <div class="h-sub">Who this vendor works for, by awarded value. <a href="/awarded/">See the full award flow on the &ldquo;Awarded&rdquo; page</a>.</div>
+        <div class="sec-head"><h2>Agency mix</h2><span class="cap">Awarded value, top 6</span></div>
+        <p class="ci-read" id="mix-read"></p>
         <div class="chart-box"><canvas id="chart-agency" data-ci-col="Agency" data-ci-val="Awarded value"></canvas></div>
-        <div class="tnote">The group's awarded value split across the agencies it has won City work from, the top six by value. Bars are awarded value, not contract counts, and agencies outside the top six are not shown.</div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The group's awarded value split across the agencies it has won City work from, the top six by value. Bars are awarded value, not contract counts, and agencies outside the top six are not shown.</p></details></div>
       </div>
     </section>
     <section class="grid" id="city-recent">
       <div class="card">
-        <div class="sec-head"><h2>Recent awards</h2><span class="cap"><a href="#" id="csv-link" class="csv-link">&darr; Download CSV</a> &middot; MOST RECENT</span></div>
-        <div class="h-sub" id="recent-sub"></div>
-        <table id="tbl-recent">
+        <div class="sec-head"><h2>Recent awards</h2><span class="cap"><a href="#" id="csv-link" class="csv-link">Download every notice as CSV</a></span></div>
+        <p class="ci-read" id="recent-sub"></p>
+        <table id="tbl-recent" class="ci-stack" data-exp="1">
           <thead><tr><th>Date</th><th>Award</th><th>Agency</th><th class="num">Value</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -169,7 +169,7 @@
             </table>
           </div>
         </details>
-        <div class="tnote">The most recent award notices for this group, newest first; Value is the amount stated at the notice, a floor that later change orders can grow. &ldquo;Names included in this total&rdquo; expands every underlying name spelling rolled into the group and its summed value, so the grouping can be checked. Every notice is counted, including repeat notices for the same procurement.</div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The most recent award notices for this group, newest first; Value is the amount stated at the notice, a floor that later change orders can grow. &ldquo;Names included in this total&rdquo; expands every underlying name spelling rolled into the group and its summed value, so the grouping can be checked. Every notice is counted, including repeat notices for the same procurement.</p></details></div>
       </div>
     </section>
   </section>
@@ -179,9 +179,9 @@
 
 </div>
 
-<div class="wrap u-pt-2" id="market">
-  <div class="sec-head"><h2>Market structure</h2><span class="cap">COMPETITIVE SET BY WINS</span></div>
-  <p class="asof u-mt-3 u-pt-0 u-bt-0" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Assembling the market set from City Record data&hellip;</span></p>
+<div class="wrap market-head" id="market">
+  <div class="sec-head"><h2>How awards are spread by size</h2><span class="cap">Winners only</span></div>
+  <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Assembling the market set from City Record data&hellip;</span></p>
 </div>
 
 <div id="loader" class="wrap ci-loading">
@@ -197,22 +197,22 @@
 
 <div data-ci-main id="app" class="wrap">
 
-  <section class="controls ci-filterbar" role="group" aria-label="Filters">
-    <div class="ctl-group">
+  <div class="controls ci-filters" role="group" aria-label="Filters">
+    <div class="ci-filter ci-filter--seg">
       <span class="ctl-label">Window</span>
       <div class="seg" id="seg-window">
         <button data-w="ttm" class="on">Trailing 12 months</button>
         <button data-w="all">All time</button>
       </div>
     </div>
-    <div class="ctl-group">
+    <div class="ci-filter ci-filter--seg">
       <span class="ctl-label">Renewals</span>
       <div class="seg" id="seg-renew">
         <button data-r="excl" class="on">Exclude</button>
         <button data-r="incl">Include</button>
       </div>
     </div>
-  </section>
+  </div>
 
   <section class="kpis">
     <div class="kpi"><div class="k-label">Awards in set</div><div class="k-value" id="kpi-count">&ndash;</div><div class="k-note" id="kpi-count-note"></div></div>
@@ -222,42 +222,43 @@
   </section>
 
   <section class="grid">
-    <div class="reading ci-note" id="ms-reading-wrap">
-      <h2>Structural read</h2>
-      <p id="ms-reading"></p>
+    <div class="card" id="ms-reading-wrap">
+      <div class="sec-head"><h2>What the set shows</h2></div>
+      <p class="ci-read" id="ms-reading"></p>
+      <p class="vendor-note">Awardee names are used only as a deterministic grouping key and are never published, ranked, scored, or presented as a measure of any contractor's standing or creditworthiness.</p>
     </div>
   </section>
 
   <section class="grid">
     <div class="card">
-      <div class="sec-head"><h2>Count share versus dollar share, by band</h2><span class="cap">SHARE OF SET</span></div>
-      <div class="h-sub">Each band's share of all awards by count, set against its share of all award dollars. The gap between the two bars is the small-awards / mega-dollars inversion.</div>
+      <div class="sec-head"><h2>Count share versus dollar share, by band</h2><span class="cap">Share of the set</span></div>
+      <p class="ci-read" id="bands-read"></p>
       <div class="chart-box"><canvas id="chart-bands" data-ci-col="Award-size band"></canvas></div>
-      <div class="tnote">For each award-size band, two bars: its share of all awards by count (count share = awards in band ÷ total awards) and its share of all award dollars (dollar share = band dollars ÷ total dollars), on the deduplicated set. The gap is the inversion where many small awards hold a thin slice of dollars while a few large ones hold most.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">For each award-size band, two bars: its share of all awards by count (count share = awards in band ÷ total awards) and its share of all award dollars (dollar share = band dollars ÷ total dollars), on the deduplicated set. The gap is the inversion where many small awards hold a thin slice of dollars while a few large ones hold most.</p></details></div>
     </div>
   </section>
 
   <section class="grid">
     <div class="card">
-      <div class="sec-head"><h2>Band detail</h2><span class="cap">BY AWARD VALUE</span></div>
-      <div class="h-sub">Counts, dollars, and their shares of the set. Bands are fixed by award value.</div>
-      <table id="tbl-bands">
+      <div class="sec-head"><h2>Band detail</h2><span class="cap">By award value</span></div>
+      <p class="ci-read" id="band-detail-read">Bands are fixed by award value.</p>
+      <table id="tbl-bands" class="ci-stack">
         <thead><tr>
           <th>Band</th><th class="num">Awards</th><th class="num">Count share</th>
           <th class="num">Dollars</th><th class="num">Dollar share</th><th class="num">Distinct awardees</th>
         </tr></thead>
         <tbody></tbody>
       </table>
-      <div class="tnote">Award-size bands fixed by published contract value. For each band: the number of awards, its count share and dollar share of the deduplicated set, and the count of distinct awardees by published name (not grouped across spellings). No contractor is named in this market-structure section; named firms appear only in the contractor lookup above.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Award-size bands fixed by published contract value. For each band: the number of awards, its count share and dollar share of the deduplicated set, and the count of distinct awardees by published name (not grouped across spellings). No contractor is named in this market-structure section; named firms appear only in the contractor lookup above.</p></details></div>
     </div>
   </section>
 
   <section class="grid">
     <div class="card">
-      <div class="sec-head"><h2>Concentration within each band</h2><span class="cap">TOP-N BY COUNT · DOLLAR SHARE · HHI</span></div>
-      <div class="h-sub">For the 3, 5, and 10 awardees that won the most awards by count, their combined share of the band's dollars, plus an HHI concentration index. The awardees are selected by award count; the figure shown is their share of dollars.</div>
+      <div class="sec-head"><h2>Concentration within each band</h2><span class="cap">Dollar share of the most frequent winners</span></div>
+      <p class="ci-read" id="conc-read"></p>
       <div class="conc-grid" id="conc-grid"></div>
-      <div class="tnote">For each band, the combined dollar share of the top 3, 5, and 10 awardees ranked by award count, plus a Herfindahl-Hirschman index. HHI = the sum of each awardee's squared dollar share within the band, on a 0 to 10,000 scale; a higher value means the band's dollars sit with fewer firms. Awardees are ranked by count, so the dollar share shown is what those count-leaders hold.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">For each band, the combined dollar share of the top 3, 5, and 10 awardees ranked by award count, plus a Herfindahl-Hirschman index. HHI = the sum of each awardee's squared dollar share within the band, on a 0 to 10,000 scale; a higher value means the band's dollars sit with fewer firms. Awardees are ranked by count, so the dollar share shown is what those count-leaders hold.</p></details></div>
     </div>
   </section>
 
