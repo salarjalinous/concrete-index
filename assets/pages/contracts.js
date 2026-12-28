@@ -66,7 +66,8 @@ function matchesQuery(c, q){
     scopeText(c) + ' ' +
     (c.pin || '')
   ).toLowerCase();
-  return s.indexOf(q.toLowerCase()) !== -1;
+  // Every word typed has to appear, in any order.
+  return q.toLowerCase().split(/\s+/).every(function(w){ return s.indexOf(w) !== -1; });
 }
 function filterContracts(contracts, opts){
   var q = (opts.q || '').trim();
@@ -443,7 +444,7 @@ function boot(){
 
 /* expose pure ops for the Node test harness (no effect in the browser) */
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = { matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct };
+  module.exports = { scopeText: scopeText, matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct };
 }
 if(typeof document !== 'undefined'){
   if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', boot); } else { boot(); }

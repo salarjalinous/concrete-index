@@ -39,6 +39,7 @@
 <header class="ci-masthead">
   <div class="wrap ci-masthead__bar">
     <a class="ci-home" href="/" aria-label="The Concrete Index, home"><svg class="ci-mark" viewBox="0 0 120 120" width="26" height="26" aria-hidden="true" focusable="false"><path d="M60 39 A25 25 0 1 0 60 81" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/><rect x="74" y="38" width="24" height="9.5" rx="1.5" fill="currentColor"/><rect x="74" y="72.5" width="24" height="9.5" rx="1.5" fill="currentColor"/><rect x="82.4" y="38" width="7.2" height="44" fill="currentColor"/><circle class="ci-mark__dot" cx="101" cy="84" r="5.6"/></svg><span class="ci-wordmark" aria-hidden="true">The Concrete Index<span class="ci-tick">.</span></span></a>
+    <button class="ci-search-btn" type="button" data-ci-search aria-label="Search the site" aria-keyshortcuts="/ Control+K Meta+K"><svg class="ci-i-search" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#search"/></svg><span class="ci-search-btn__label">Search</span><kbd aria-hidden="true">/</kbd></button>
     <nav class="ci-utility" aria-label="Site"><a href="/methodology/">Methodology</a><a href="/about/">About</a><a href="https://github.com/salarjalinous/concrete-index" rel="noopener">Source</a></nav>
     <button class="ci-menu-btn" type="button" aria-expanded="false" aria-controls="ci-menu"><svg class="ci-i-menu" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#menu"/></svg><svg class="ci-i-close" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#close"/></svg><span class="ci-menu-btn__label">Menu</span></button>
   </div>
@@ -87,7 +88,7 @@
     <h2 id="pv-typed">What you type</h2>
     <p>When you run a Contractors search, the name you enter is sent to NYC Open Data, and to Open NY for the MTA and State section, as part of the query. Those operators can log it together with your IP address. Do not enter anything you would not want a public data service to receive.</p>
     <p>Pages with filters keep your current choices in the page address, so that Copy link reopens the same view. That includes a contractor name you search for and text you type in the Contracts and Bidding search boxes. The address stays in your browser's history, and anyone you send the link to can read it. When someone opens or reloads such a link, the address reaches GitHub Pages as part of the page request. Nothing you type is written to browser storage.</p>
-    <p>The Contracts and Bidding searches filter a list your browser has already downloaded. Typing in them sends nothing.</p>
+    <p>The Contracts and Bidding searches filter a list your browser has already downloaded. Typing in them sends nothing. The site-wide search works the same way: it downloads one list from this site and matches it in your browser.</p>
   </section>
 
   <section aria-labelledby="pv-not">

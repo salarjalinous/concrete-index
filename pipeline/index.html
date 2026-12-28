@@ -44,6 +44,7 @@
 <header class="ci-masthead">
   <div class="wrap ci-masthead__bar">
     <a class="ci-home" href="/" aria-label="The Concrete Index, home"><svg class="ci-mark" viewBox="0 0 120 120" width="26" height="26" aria-hidden="true" focusable="false"><path d="M60 39 A25 25 0 1 0 60 81" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/><rect x="74" y="38" width="24" height="9.5" rx="1.5" fill="currentColor"/><rect x="74" y="72.5" width="24" height="9.5" rx="1.5" fill="currentColor"/><rect x="82.4" y="38" width="7.2" height="44" fill="currentColor"/><circle class="ci-mark__dot" cx="101" cy="84" r="5.6"/></svg><span class="ci-wordmark" aria-hidden="true">The Concrete Index<span class="ci-tick">.</span></span></a>
+    <button class="ci-search-btn" type="button" data-ci-search aria-label="Search the site" aria-keyshortcuts="/ Control+K Meta+K"><svg class="ci-i-search" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#search"/></svg><span class="ci-search-btn__label">Search</span><kbd aria-hidden="true">/</kbd></button>
     <nav class="ci-utility" aria-label="Site"><a href="/methodology/">Methodology</a><a href="/about/">About</a><a href="https://github.com/salarjalinous/concrete-index" rel="noopener">Source</a></nav>
     <button class="ci-menu-btn" type="button" aria-expanded="false" aria-controls="ci-menu"><svg class="ci-i-menu" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#menu"/></svg><svg class="ci-i-close" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#close"/></svg><span class="ci-menu-btn__label">Menu</span></button>
   </div>
@@ -137,7 +138,8 @@
 
   <section class="grid" id="projects">
     <div class="card">
-      <div class="sec-head"><h2>Largest open projects</h2><span class="cap">15 largest, by unspent dollars</span></div>
+      <div class="sec-head"><h2>Largest open projects</h2><span class="cap" id="projects-cap">15 largest, by unspent dollars</span></div>
+      <div class="ci-filters"><div class="ci-filter proj-find"><label class="ctl-label" for="q">Find a project</label><input id="q" type="search" placeholder="Project name, ID or agency" autocomplete="off" spellcheck="false"></div></div>
       <p class="ci-read" id="projects-read"></p>
       <table id="tbl-projects" class="ci-stack">
         <thead><tr><th><span class="ci-vh">Rank</span></th><th>Project</th><th>Phase</th><th class="num">Budget</th><th class="num">Unspent</th></tr></thead>

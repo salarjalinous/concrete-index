@@ -191,6 +191,7 @@ function header(p) {
 <header class="ci-masthead">
   <div class="wrap ci-masthead__bar">
     ${HOME_LINK(26)}
+    <button class="ci-search-btn" type="button" data-ci-search aria-label="Search the site" aria-keyshortcuts="/ Control+K Meta+K">${icon('search', 'ci-i-search')}<span class="ci-search-btn__label">Search</span><kbd aria-hidden="true">/</kbd></button>
     <nav class="ci-utility" aria-label="Site">${util}<a href="${REPO}" rel="noopener">Source</a></nav>
     <button class="ci-menu-btn" type="button" aria-expanded="false" aria-controls="ci-menu">${ICON_MENU}${ICON_CLOSE}<span class="ci-menu-btn__label">Menu</span></button>
   </div>

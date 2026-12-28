@@ -82,6 +82,9 @@ jobs:
       - name: Stamp Home's static figures from the data being published
         run: node tools/render-flow.mjs
 
+      - name: Build the search list from the data being published
+        run: node tools/build-search.js
+
       # Excludes are anchored at the repository root (leading /), so a folder
       # of the same name deeper in the site is never dropped by accident.
       - name: Assemble the site
