@@ -363,6 +363,29 @@
     window.addEventListener('pageshow', function () { if (isOpen()) set(false, false); });
   })();
 
+  /* ================= site search =================
+   * The dialog and its list load the first time it is opened: from a button
+   * marked data-ci-search, or with "/" or Ctrl or Cmd and K. */
+  (function () {
+    var asked = false;
+    function open() {
+      if (ci.openSearch) { ci.openSearch(); return; }
+      if (asked) return;
+      asked = true;
+      var s = document.createElement('script');
+      s.src = '/assets/search.js';
+      s.onload = function () { if (ci.openSearch) ci.openSearch(); };
+      s.onerror = function () { asked = false; s.remove(); ci.alert('Search did not load. Check the connection and try again.'); };
+      document.head.appendChild(s);
+    }
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-ci-search]')) open(); });
+    document.addEventListener('keydown', function (e) {
+      var k = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K');
+      var slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input,select,textarea,[contenteditable]');
+      if (k || slash) { e.preventDefault(); open(); }
+    });
+  })();
+
   /* ================= copyright year ================= */
   (function () {
     var y = document.querySelectorAll('[data-ci-year]');

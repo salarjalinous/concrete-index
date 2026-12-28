@@ -258,14 +258,19 @@ function renderCats(rows){
 }
 
 function renderProjects(rows){
-  const top = [...rows].sort((a,b)=>b.unspent-a.unspent).slice(0,15);
-  setRead('projects-read', `The ${fmtInt(top.length)} projects listed hold ${share(sumUnspent(top), rows)} of funded, unspent dollars.`);
+  const words = document.getElementById('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length ? rows.filter(r => { const s = [r.name, r.fmsId, agencyLabel(r.agency)].join(' ').toLowerCase(); return words.every(w => s.includes(w)); }) : rows;
+  const top = [...hits].sort((a,b)=>b.unspent-a.unspent).slice(0, words.length ? 50 : 15);
+  document.getElementById('projects-cap').textContent = words.length ? 'By unspent dollars' : '15 largest, by unspent dollars';
+  if(words.length) setRead('projects-read', !hits.length ? 'No open project matches. Try fewer words, or the project ID.'
+    : `${fmtInt(hits.length)} open project${hits.length===1?' matches':'s match'}, holding ${fmtMoney(sumUnspent(hits))} unspent.${hits.length > top.length ? ` The ${top.length} largest are listed.` : ''}`);
+  else setRead('projects-read', `The ${fmtInt(top.length)} projects listed hold ${share(sumUnspent(top), rows)} of funded, unspent dollars.`);
   const tb = document.querySelector('#tbl-projects tbody');
   tb.innerHTML = top.map((r,i)=>`<tr role="row">
     <td role="cell" class="rank st-x">${i+1}</td>
     <td role="cell" class="st-t">
       <div class="t-title">${esc(r.name)}</div>
-      <div class="t-sub">${esc(agencyLabel(r.agency))} · ${esc(r.borough)} · ${esc(r.cat)}</div>
+      <div class="t-sub">${esc(agencyLabel(r.agency))} · ${esc(r.borough)} · ${esc(r.cat)}${words.length ? ' · ' + esc(r.fmsId) : ''}</div>
     </td>
     <td role="cell" class="st-l">${esc(r.bucket)}</td>
     <td role="cell" class="num amt st-m" data-l="Budget">${fmtMoney(r.budget)}</td>
@@ -331,5 +336,6 @@ function wireSeg(id, attr, initial, onChange){
   wireSeg('seg-stage','g','all', v => { state.stage = v; if(ready) renderAll(); });
   ready = true;
   renderAll();
-  ci.view([{ key:'stage', seg:'#seg-stage', attr:'data-g' }]);
+  document.getElementById('q').addEventListener('input', () => renderProjects(filtered()));
+  ci.view([{ key:'q', el:'#q' }, { key:'stage', seg:'#seg-stage', attr:'data-g' }]);
 })();

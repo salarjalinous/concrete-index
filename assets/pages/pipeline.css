@@ -10,3 +10,6 @@ td{padding:var(--s-3) var(--s-2);border-bottom:1px solid var(--line);vertical-al
 td .t-title{font-weight:500;color:var(--ink)}
 td .t-sub{font-size:var(--fs-12);color:var(--muted);margin-top:var(--s-1);font-family:var(--font-sans)}
 .tnote{font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted);max-width:88ch}
+.proj-find{flex:1 1 260px;max-width:360px;padding-bottom:var(--s-3)}
+.proj-find input{width:100%;min-height:44px;padding:var(--s-2) var(--s-3);font:400 var(--fs-14) var(--font-sans);color:var(--ink);background:var(--surface);border:1px solid var(--control-line);border-radius:var(--radius)}
+@media (max-width:767px){.proj-find{max-width:none}}

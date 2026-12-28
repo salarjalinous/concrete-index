@@ -229,7 +229,7 @@ function filtered(){
     (!state.trade || r.tags.includes(state.trade)) &&
     (!state.boro || r.borough === state.boro) &&
     (!state.fresh || isFresh(r)) &&
-    (!q || [r.title, r.agency, r.desc, r.method, r.pin, r.borough, ...trades(r)].join(' ').toLowerCase().includes(q))
+    (!q || q.split(/\s+/).every(w => [r.title, r.agency, r.desc, r.method, r.pin, r.borough, ...trades(r)].join(' ').toLowerCase().includes(w)))
   ).sort((a,b) => undated(a) - undated(b) || a.due - b.due);
 }
 
