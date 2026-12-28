@@ -335,6 +335,8 @@ function init(payload){
   var fyl = fyWindowLabel(state.meta);
   var fys = fyl.short || EN;
   if(fyl.long) setText('universe-fy', fyl.long);
+  var over = state.all.filter(function(c){ return +c.current_amount > 0 && +c.paid_to_date > +c.current_amount; }).length;
+  if(over) setText('over-count', ' (' + over.toLocaleString('en-US') + ' in the current build)');
   setText('series-updated', gen.toUpperCase());
   setText('series-asof', fys);
   setText('search-cap', fys);

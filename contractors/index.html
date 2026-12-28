@@ -60,7 +60,7 @@
 <!-- /ci:header -->
 
 <div class="series-bar">
-  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-CONTRACTORS</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CITY RECORD (qyyg-4tf5), DAILY · CHECKBOOK, NIGHTLY · DATA.NY.GOV, ON LOOKUP</b><span class="sep">·</span>DEDUPE&nbsp;·&nbsp;<b>ONE PER PIN</b></div>
+  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-CONTRACTORS</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CITY RECORD (qyyg-4tf5), DAILY · CHECKBOOK, NIGHTLY · DATA.NY.GOV, ON LOOKUP</b><span class="sep">·</span>LOOKUP&nbsp;·&nbsp;<b>EVERY NOTICE</b><span class="sep">·</span>MARKET&nbsp;·&nbsp;<b>ONE PER PIN</b></div>
 </div>
 
 <main id="content" tabindex="-1">
@@ -141,9 +141,9 @@
     <section class="grid two" id="city-charts">
       <div class="card">
         <div class="sec-head"><h2>Awarded value by year</h2><span class="cap">BY YEAR &middot; USD</span></div>
-        <div class="h-sub">Job-size trend matters as much as the total: a book stepping up in size is taking on work of a different scale</div>
+        <div class="h-sub">Total award value published for this group in each calendar year</div>
         <div class="chart-box"><canvas id="chart-year" data-ci-col="Year" data-ci-val="Awarded value"></canvas></div>
-        <div class="tnote">Each bar is the group's awarded value for one year, on the deduplicated City Record set (one record per procurement). The trend in job size matters as much as the total: a book stepping up in scale is taking on work of a different size. These are award-notice values, not paid amounts.</div>
+        <div class="tnote">Each bar sums every City Record award notice for the group in one year. A procurement published in more than one notice counts each time, so these totals can run above the one-per-procurement figures in the market section below. These are award-notice values, not paid amounts.</div>
       </div>
       <div class="card">
         <div class="sec-head"><h2>Agency mix</h2><span class="cap">TOP 6 &middot; USD</span></div>
@@ -169,7 +169,7 @@
             </table>
           </div>
         </details>
-        <div class="tnote">The most recent award notices for this group, newest first; Value is the amount stated at the notice, a floor that later change orders can grow. &ldquo;Names included in this total&rdquo; expands every underlying name spelling rolled into the group and its summed value, so the grouping is auditable and nothing is hidden or double-counted.</div>
+        <div class="tnote">The most recent award notices for this group, newest first; Value is the amount stated at the notice, a floor that later change orders can grow. &ldquo;Names included in this total&rdquo; expands every underlying name spelling rolled into the group and its summed value, so the grouping can be checked. Every notice is counted, including repeat notices for the same procurement.</div>
       </div>
     </section>
   </section>

@@ -66,8 +66,8 @@
 
 <div class="wrap">
   <div class="hero">
-    <h1>How committed dollars become cash.</h1>
-    <p class="sub">Commitments, awards, and outlays live in separate City systems, each on its own format and its own ledger. This page sets them side by side: how much funded work is stacked upstream, how fast it converts to contracts, and how fast contracts turn into cash, agency by agency.</p>
+    <h1>Committed, awarded, and spent, side by side.</h1>
+    <p class="sub">Commitments, awards, and outlays live in separate City systems, each on its own format and its own ledger. This page shows how much capital budget is still unspent, how much construction was awarded over the past year, and how much capital was spent, agency by agency.</p>
     <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Assembling the funnel from City data…</span></p>
   </div>
 </div>
@@ -101,7 +101,7 @@
       <div class="sec-head"><h2 id="stages-title">Separate gauges, not one flow</h2><span class="cap">USD · PER-GAUGE BASIS</span></div>
       <div class="h-sub" id="stages-sub"></div>
       <div id="stage-rows"></div>
-      <div class="tnote">Each gauge is a separate measure from a separate source and is never summed with the others. Committed is unspent capital in the OMB plan (budget minus spend-to-date, floored at zero, over construction projects). Awarded is the trailing-twelve-month City Record construction total, deduplicated to one record per procurement, measured over the twelve fully-elapsed months so it aligns with the index on the “Analysis” page and the “Briefing”. Spent is the snapshot-over-snapshot growth in cumulative outlays, read across the projects observed in both snapshots. They describe the same market at different stages, not the same dollars followed through.</div>
+      <div class="tnote">Each gauge is a separate measure from a separate source and is never summed with the others. Committed is unspent capital in the OMB plan (budget minus spend-to-date, floored at zero, over the open projects in the plan). Awarded is the trailing-twelve-month City Record construction total, deduplicated to one record per procurement, measured over the twelve fully-elapsed months the same months the index on the “Analysis” page and the “Briefing” use. Spent is the snapshot-over-snapshot growth in cumulative outlays, read across the projects observed in both snapshots. They describe the same market at different stages, not the same dollars followed through.</div>
     </div>
   </section>
 
@@ -128,7 +128,7 @@
         <thead><tr><th>Agency</th><th class="num">Open pipeline</th><th class="num">Spent (TTM)</th><th class="num">Awarded (TTM)</th><th class="num">Backlog, years</th></tr></thead>
         <tbody></tbody>
       </table>
-      <div class="tnote">The ten agencies with the most open pipeline. Backlog, years = open pipeline ÷ trailing-year spend, how long the committed-but-unspent work would last at the current pace of outlays. A high figure means funded work is accumulating faster than it is being delivered. It is a structural ratio (a stock over a flow), not a delivery schedule or a forecast. Where an agency's trailing outlay falls below the floor for a meaningful reading, the spend and backlog cells read as an en dash rather than a number: its capital work is built under another managing agency, so its own spend line is not a delivery signal.</div>
+      <div class="tnote">The ten agencies with the most open pipeline. Backlog, years = open pipeline ÷ trailing-year spend, how long the committed-but-unspent work would last at the current pace of outlays. A high figure means a large unspent budget relative to recent spending. It is a structural ratio (a stock over a flow), not a delivery schedule or a forecast. Where an agency's trailing outlay falls below the floor for a meaningful reading, the spend and backlog cells read as an en dash rather than a number: its capital work is built under another managing agency, so its own spend line is not a delivery signal.</div>
     </div>
   </section>
 
@@ -145,7 +145,7 @@
       <h3>Backlog coverage</h3>
       <p>Unspent committed dollars divided by trailing-year spending: how many years the current funded pipeline would take to deliver at today's pace. It's the demand-side counterpart to a contractor's backlog ratio. A higher number means more future work stacked behind the same delivery capacity.</p>
       <h3>Scope</h3>
-      <p>Committed and Spent cover the City's full capital plan (buildings, transportation, water, parks) because capital budgets aren't divided by procurement category. Awarded covers the City Record's two construction procurement categories. Every gauge answers one question from its own ledger: how demand is moving. They are not a single cohort traced end-to-end, and the methodology keeps each measure on its own source's terms.</p>
+      <p>Committed and Spent cover the City's full capital plan (buildings, transportation, water, parks) because capital budgets aren't divided by procurement category. Awarded covers the City Record's two construction procurement categories. Each gauge is read from its own ledger. They are not one set of projects traced from commitment to payment.</p>
       <h3>Agency velocity</h3>
       <p>Agencies are matched across the two sources (capital plan codes to City Record names) for the agencies that appear in both. Backlog years is each agency's open pipeline divided by its own trailing-year spending, shown only where that spending clears $10M. Below $1M of trailing outlay the spend figure itself is suppressed to an en dash: an agency whose whole year of self-delivered spending lands in the thousands is not spending slowly, it is not the builder, and its capital work is delivered under another managing agency, chiefly the Department of Design and Construction. Printing the residue would read as a figure rather than as the absence of one.</p>
       </div>

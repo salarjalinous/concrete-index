@@ -1,1 +1,14 @@
-[]
+[
+  {"page":"awarded","figure":"table tbl-recent: *","why":"Latest awards now starts with the month in progress; totals unchanged"},
+  {"page":"funnel","figure":"#asof","why":"names the last complete month of awards"},
+  {"page":"agencies","figure":"#asof","why":"names the last complete month of awards"},
+  {"page":"agencies","figure":"#vel-rank-reading","why":"shallowest backlog now comes from the ten charted agencies"},
+  {"page":"agencies","figure":"table tbl-velocity: Citywide Admin Services (DCAS)","why":"median rests on 2 contracts, below the floor of 8"},
+  {"page":"agencies","figure":"table tbl-payvel: Department of Citywide Administrative Services","why":"median rests on 2 contracts, below the floor of 8"},
+  {"page":"agencies","figure":"chart chart-payvel","why":"DCAS left out: median rests on 2 contracts"},
+  {"page":"agencies-dot","figure":"#asof","why":"names the last complete month of awards"},
+  {"page":"agencies-dot","figure":"#vel-rank-reading","why":"shallowest backlog now comes from the ten charted agencies"},
+  {"page":"agencies-dot","figure":"table tbl-velocity: Citywide Admin Services (DCAS)","why":"median rests on 2 contracts, below the floor of 8"},
+  {"page":"agencies-dot","figure":"table tbl-payvel: Department of Citywide Administrative Services","why":"median rests on 2 contracts, below the floor of 8"},
+  {"page":"agencies-dot","figure":"chart chart-payvel","why":"DCAS left out: median rests on 2 contracts"}
+]

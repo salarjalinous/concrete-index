@@ -305,9 +305,21 @@ function renderVendors(rows){
   </tr>`).join('');
 }
 
-function renderRecent(rows){
+/* The newest notices, including the month in progress. That month is outside
+   every total on the page, so its rows sit under their own label. */
+function renderRecent(){
   const tb = document.querySelector('#tbl-recent tbody');
-  tb.innerHTML = rows.slice(0,15).map(r=>`<tr>
+  const start = monthBoundary(state.windowMonths), end = monthBoundary(0);
+  const recent = state.rows.filter(r => r.day >= start && inScope(r)).slice(0,15);
+  const group = (label, rows) => rows.length ? `<tr class="grp-row"><td colspan="4">${label}</td></tr>` + rows.map(recentRow).join('') : '';
+  const newer = recent.filter(r => r.day >= end), counted = recent.filter(r => r.day < end);
+  tb.innerHTML = newer.length
+    ? group('Month in progress · not yet in the totals above', newer) + group('Counted in the totals above', counted)
+    : counted.map(recentRow).join('');
+}
+
+function recentRow(r){
+  return `<tr>
     <td class="mono u-nowrap">${fmtDate(r.date)}</td>
     <td>
       <div class="t-title">${esc(r.title)}</div>
@@ -315,7 +327,7 @@ function renderRecent(rows){
     </td>
     <td>${esc(agencyLabel(r.agency))}</td>
     <td class="num amt">${fmtMoney(r.amount)}</td>
-  </tr>`).join('');
+  </tr>`;
 }
 
 function renderKpis(rows){
@@ -362,7 +374,7 @@ function renderAll(){
   renderAgencies(rows);
   renderBoroughs(rows);
   renderVendors(rows);
-  renderRecent(rows);
+  renderRecent();
   renderUncatShare();
 }
 
