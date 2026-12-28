@@ -331,4 +331,5 @@ function wireSeg(id, attr, initial, onChange){
   wireSeg('seg-stage','g','all', v => { state.stage = v; if(ready) renderAll(); });
   ready = true;
   renderAll();
+  ci.view([{ key:'stage', seg:'#seg-stage', attr:'data-g' }]);
 })();

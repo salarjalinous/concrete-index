@@ -276,7 +276,8 @@ async function loadStarter(){
 
 function soqlLit(s){ return (s||'').replace(/'/g, "''").replace(/[%_]/g, ''); }
 
-async function runSearch(q){
+let syncView = () => {};
+async function runSearch(q, firm){
   q = (q||'').trim();
   ci.banner(document.getElementById('lookup-banner'), null);
   if(q.length < 3){
@@ -285,6 +286,8 @@ async function runSearch(q){
     return;
   }
   document.getElementById('q').value = q;
+  state.query = q; state.firm = firm || '';
+  syncView();
   document.getElementById('starter').style.display = 'none';
   document.getElementById('profile').style.display = 'none';
   document.getElementById('noresults').style.display = 'none';
@@ -368,7 +371,10 @@ async function runSearch(q){
   }
 
   const sorted = [...state.groups.values()].sort((a,b)=>groupRank(b)-groupRank(a));
-  state.active = sorted[0].key;
+  // A link can name one of the firms found; otherwise the largest opens.
+  if(!state.groups.has(state.firm)) state.firm = '';
+  state.active = state.firm || sorted[0].key;
+  syncView();
 
   renderGroupPicker();
   // Unhide #profile BEFORE building its charts. Chart.js measures the canvas
@@ -395,7 +401,7 @@ function renderGroupPicker(){
 }
 function selectGroup(key){
   if(!state.groups.has(key)) return;
-  state.active = key;
+  state.active = state.firm = key;
   renderGroupPicker();
   renderProfile();
 }
@@ -727,7 +733,8 @@ ci.combobox(document.getElementById('q'), {
 (async function init(){
   loadStarter().catch(()=>{});
   await Promise.all([ loadAliases(), loadCheckbook() ]);
-  const q = new URLSearchParams(location.search).get('q');
-  if(q) runSearch(q);
+  const firm = new URLSearchParams(location.search).get('firm');
+  syncView = ci.view([{ key:'q', get: () => state.query || '', set: v => runSearch(v, firm) },
+    { key:'firm', get: () => state.firm || '' }]);
 })();
 })();

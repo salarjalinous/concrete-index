@@ -30,6 +30,8 @@
 //              blocks showing per figure; the first figure starts above 480px
 //              unless the page opens with a filter or search; at 390 every
 //              main dollar column is on screen
+//   links      changing every filter and opening the address it leaves gives
+//              the same view; values the page does not offer are ignored
 // Exit status 1 on any failure.
 
 import http from 'node:http';
@@ -125,6 +127,9 @@ for (const p of pages) { const s = await status(base + p); add('http', p, s.code
 for (const f of ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/site.webmanifest']) { const s = await status(base + f); add('favicon', f, s.code === 200, s.code); }
 
 // ---------------------------------------------------------------- browser
+// What every visible filter on the page is set to.
+const CHOICES = () => Object.fromEntries([...document.querySelectorAll('main select, main .seg')].filter((c) => c.getClientRects().length)
+  .map((c, i) => [c.id || i, c.tagName === 'SELECT' ? c.value : (c.querySelector('button.on') || {}).textContent]));
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : (fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {}));
 async function openPage(p, width, height = 900) {
   const ctx = await browser.newContext({ viewport: { width, height } });
@@ -250,6 +255,24 @@ for (const p of pages) {
   await page.waitForTimeout(200);
   const landed = await page.evaluate(() => document.activeElement && document.activeElement.id);
   add('keyboard', p, skip && landed === 'content', `skip link first: ${skip}; focus after Enter: #${landed}`);
+  // links: change every filter, then open the address it leaves in a new page
+  const start = await page.evaluate(CHOICES);
+  if (Object.keys(start).length) {
+    await page.evaluate(() => document.querySelectorAll('main select, main .seg').forEach((c) => {
+      if (!c.getClientRects().length) return;
+      if (c.tagName === 'SELECT') { c.selectedIndex = c.selectedIndex === c.options.length - 1 ? 0 : c.options.length - 1; c.dispatchEvent(new Event('change', { bubbles: true })); }
+      else { const off = [...c.querySelectorAll('button:not(.on)')].pop(); if (off) off.click(); }
+    }));
+    await page.waitForTimeout(700);
+    const want = JSON.stringify(await page.evaluate(CHOICES)), search = new URL(page.url()).search;
+    const back = await openPage(p + search, 1440);
+    const got = JSON.stringify(await back.page.evaluate(CHOICES));
+    await back.ctx.close();
+    const bad = await openPage(p + search.replace(/=[^&]*/g, '=%22%3E%3Cimg%20src%3Dx%3E'), 1440);
+    const kept = JSON.stringify(await bad.page.evaluate(CHOICES));
+    await bad.ctx.close();
+    add('links', p, search.length > 1 && got === want && kept === JSON.stringify(start), `${search}; reopened ${got === want ? 'the same' : got + ' for ' + want}; unknown values ${kept === JSON.stringify(start) ? 'ignored' : 'changed ' + kept}`);
+  }
   await ctx.close();
 
   // narrow widths: overflow; 390: menu

@@ -515,7 +515,7 @@ function renderVendors(award){
   function groupRows(map, groupTotal){
     const vs = [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
     return vs.map(v=>`<tr>
-      <td><span class="t-title">${esc(v[0])}</span></td>
+      <td><a class="t-title" href="/contractors/?q=${encodeURIComponent(v[0])}" title="See this contractor's full award history">${esc(v[0])}</a></td>
       <td class="num amt">${fmtMoney(v[1])}</td>
       <td class="num">${groupTotal>0 ? fmtPct(v[1]/groupTotal) : '–'}</td></tr>`).join('');
   }
@@ -816,9 +816,13 @@ function wireControls(){
   wireControls();
   // seed the segmented control active state
   document.querySelector('#boro-seg button[data-scope="committed"]').classList.add('on');
-  document.getElementById('agency').value = def;
+  // A link can name the agency; anything not in the list opens the default.
+  const asked = new URLSearchParams(location.search).get('agency');
+  const first = state.agencyCodes.includes(asked) ? asked : def;
+  document.getElementById('agency').value = first;
   renderVelocityRanking();
-  await selectAgency(def);
+  await selectAgency(first);
+  ci.view([{ key:'agency', el:'#agency', def }, { key:'borough', seg:'#boro-seg', attr:'data-scope' }]);
 })();
 
 /* ===========================================================================
