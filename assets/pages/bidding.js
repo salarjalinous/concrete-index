@@ -188,7 +188,8 @@ function fmtDate(d){ return ci.fmt(d, 'date'); }
 
 // CSV export of the currently shown open-solicitations list. Client-side Blob
 // only, no library, no network. Cells are quote-wrapped and quote-doubled.
-function csvCell(v){ const s=(v==null?'':String(v)); return '"'+s.replace(/"/g,'""')+'"'; }
+function csvCell(v){ let s=(v==null?'':String(v)); if(/^\s*[=+\-@]/.test(s) && !/^\s*[+\-]?\$?[\d.,]+%?$/.test(s)) s = "'" + s; // never a spreadsheet formula
+  return '"'+s.replace(/"/g,'""')+'"'; }
 function exportCSV(){
   const rows = filtered();
   const lines = [['Due date','Posted','Agency','Title','Borough','Work types','Category','Selection method','PIN','City Record notice'].map(csvCell).join(',')];

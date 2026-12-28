@@ -671,16 +671,17 @@ async function renderRegistered(grp){
   const today = new Date().toISOString().slice(0,10);
   const open = list.filter(c => (c.end_date || '') >= today).length;
   document.getElementById('reg-cap').textContent = 'Checkbook NYC, newest first';
-  setRead('reg-read', `<strong>${fmtInt(list.length)}</strong> City construction contract${list.length===1?'':'s'} registered under this name. ${open ? fmtInt(open) : 'None'} ${open > 1 ? 'have' : 'has'} a scheduled end date still to come.`);
-  const names = [...new Set(list.map(c => c.vendor))].sort();
-  document.getElementById('reg-names').textContent = `Registered under: ${names.map(cleanName).join('; ')}.`;
+  setRead('reg-read', `<strong>${fmtInt(list.length)}</strong> City construction contract${list.length===1?'':'s'} listed under this firm or group. ${open ? fmtInt(open) : 'None'} ${open > 1 ? 'have' : 'has'} a scheduled end date still to come.`);
+  document.getElementById('reg-names').textContent = 'A group can include joint ventures. Amounts are for the full contract, not one firm\'s share.';
+  const named = noticeNames(grp.rows);
+  const asNamed = c => { const v = named.get(c.pin); return v && normName(v) !== normName(grp.key) ? `<div class="t-sub">Award notice names ${esc(v)}</div>` : ''; };
   const more = document.getElementById('reg-more');
   const paint = n => {
     document.querySelector('#tbl-registered tbody').innerHTML = list.slice(0, n).map(c => {
       const amt = +c.current_amount > 0 ? +c.current_amount : +c.original_amount || 0;
       return `<tr role="row">
       <td role="cell" class="mono u-nowrap st-l">${c.registration_date ? ci.fmt(new Date(c.registration_date + 'T12:00:00'), 'date') : '–'}</td>
-      <td role="cell" class="st-t"><a class="t-title" href="${contractUrl(c.contract_id)}">${esc(ci.scrubContact(c.purpose) || c.contract_id)}</a><div class="t-sub">${esc(c.contract_id)}</div></td>
+      <td role="cell" class="st-t"><a class="t-title" href="${contractUrl(c.contract_id)}">${esc(ci.scrubContact(c.purpose) || c.contract_id)}</a><div class="t-sub">${esc(c.contract_id)}</div>${asNamed(c)}</td>
       <td role="cell" class="st-m">${ci.agencyLink(c.agency, String(c.agency || '–').replace(/^Department of /, ''))}</td>
       <td role="cell" class="num amt st-r" data-csv="${amt ? amt : ''}">${amt ? fmtMoney(amt) : '–'}</td>
       <td role="cell" class="num amt st-h" data-l="Paid to date" data-csv="${+c.paid_to_date || 0}">${fmtMoney(+c.paid_to_date || 0)}</td>
@@ -692,6 +693,13 @@ async function renderRegistered(grp){
   more.onclick = () => paint(list.length);
   paint(REG_ROWS);
   sec.style.display = '';
+}
+/* The name each award notice printed, by PIN. The nightly file carries the group's
+   name on every contract, so this is where a joint venture's own name shows. */
+function noticeNames(rows){
+  const m = new Map();
+  rows.forEach(r => { if(r.pin && r.vendor && !m.has(r.pin)) m.set(r.pin, r.vendor); });
+  return m;
 }
 /* An award notice links to its registered contract where both carry the same PIN. */
 function linkNotices(grp, contracts){

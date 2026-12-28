@@ -58,7 +58,7 @@
     '<p class="ci-search__note" id="ci-search-note"></p><p class="ci-vh" role="status" aria-live="polite"></p>';
   document.body.appendChild(dlg);
   var input = dlg.querySelector('input'), list = dlg.querySelector('.ci-search__list'), note = dlg.querySelector('.ci-search__note'), live = dlg.querySelector('[role=status]');
-  var active = -1, HINT = 'Matched on this page. Nothing you type is sent.';
+  var active = -1, HINT = 'Matched in your browser. Choosing a result opens a page with it in the address.';
 
   function items() { return list.querySelectorAll('[role=option]'); }
   function highlight(i) {
