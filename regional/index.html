@@ -58,16 +58,14 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-SCA-MTA</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>SCA (8586-3zfm) · MTA (kizb-nxtu)</b><span class="sep">·</span>SCA AS OF&nbsp;·&nbsp;<b id="series-asof"><span class="ci-skel ci-skel--word" aria-hidden="true"></span></b><span class="sep">·</span>UNITS&nbsp;·&nbsp;<b>USD</b></div>
-</div>
+<main id="content" class="ci-open" tabindex="-1">
 
-<main id="content" tabindex="-1">
-
-<div class="wrap hero">
-  <h1>The School Construction Authority and the MTA, on their own ledgers.</h1>
-  <p class="sub">City agencies aren't New York's only public builders. The School Construction Authority runs its own program, and the MTA runs the region's largest. Both publish their books. This page reads them with the same normalization rules as the City funnel, including the conversion of MTA figures from their source units of thousands of dollars.</p>
-  <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Reading the SCA and MTA records…</span></p>
+<div class="wrap">
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>Schools and transit construction</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">The School Construction Authority and the MTA run their own building programs. Each is shown here on its own books, never added to City totals.</p>
+    <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the latest data…</span></p>
+  </header>
 </div>
 
 <nav class="ci-subnav" aria-label="On this page">
@@ -96,36 +94,34 @@
 
   <section class="grid two" id="sca">
     <div class="card" id="sca-boro">
-      <div class="sec-head"><h2>SCA: where the school work is</h2><span class="cap">BY BOROUGH · USD</span></div>
-      <div class="h-sub">Awarded construction value of projects currently under construction, by borough</div>
-      <div class="chart-box"><canvas id="chart-sca-boro" data-ci-col="Borough" data-ci-val="Awarded construction value" data-ci-asof="series-asof"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="sca-reading"></div>
-      <div class="tnote">Each bar is the awarded construction value of School Construction Authority projects currently under construction, grouped by the borough code the SCA assigns each project. This is the value of active work under contract, not committed or future budget, and the SCA dataset names no contractor. <span id="sca-boro-note"></span></div>
+      <div class="sec-head"><h2>Where the school work is</h2><span class="cap">By borough</span></div>
+      <p class="ci-read" id="sca-reading"></p>
+      <div class="chart-box"><canvas id="chart-sca-boro" data-ci-col="Borough" data-ci-val="Awarded construction value"></canvas></div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is the awarded construction value of School Construction Authority projects currently under construction, grouped by the borough code the SCA assigns each project. This is the value of active work under contract, not committed or future budget, and the SCA dataset names no contractor. <span id="sca-boro-note"></span></p></details></div>
     </div>
     <div class="card" id="sca-projects">
-      <div class="sec-head"><h2>SCA: largest active projects</h2><span class="cap">TOP 10 · USD</span></div>
-      <div class="h-sub">By awarded construction value</div>
+      <div class="sec-head"><h2>Largest active school projects</h2><span class="cap">Top 10</span></div>
+      <p class="ci-read">By awarded construction value.</p>
       <table id="tbl-sca">
         <thead><tr><th></th><th>School</th><th class="num">Award</th></tr></thead>
         <tbody></tbody>
       </table>
-      <div class="tnote">The ten largest active SCA projects by awarded construction value. Award is the value of the construction contract for work under way; the SCA dataset carries no contractor field, so no firm is named.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The ten largest active SCA projects by awarded construction value. Award is the value of the construction contract for work under way; the SCA dataset carries no contractor field, so no firm is named.</p></details></div>
     </div>
   </section>
 
   <section class="grid two" id="mta">
     <div class="card" id="mta-agency">
-      <div class="sec-head"><h2>MTA: the 2025–29 program by agency</h2><span class="cap">USD</span></div>
-      <div class="h-sub">Current allocations in the active capital plan</div>
+      <div class="sec-head"><h2>MTA 2025–29 plan by agency</h2><span class="cap">Current allocation</span></div>
+      <p class="ci-read" id="mta-agency-reading"></p>
       <div class="chart-box"><canvas id="chart-mta-agency" data-ci-col="Agency" data-ci-val="Current allocation"></canvas></div>
-      <div class="tnote">Each bar is the MTA's current allocation to one constituent agency in the active 2025–29 capital program. The source reports in thousands of dollars (converted here) and sits on the State's books, so these figures are kept on their own ledger and never summed with the City's.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is the MTA's current allocation to one constituent agency in the active 2025–29 capital program. The source reports in thousands of dollars (converted here) and sits on the State's books, so these figures are kept on their own ledger and never summed with the City's.</p></details></div>
     </div>
     <div class="card" id="mta-plans">
-      <div class="sec-head"><h2>MTA: five capital plans of growth</h2><span class="cap">BY PLAN · USD</span></div>
-      <div class="h-sub">Total current allocations by plan</div>
+      <div class="sec-head"><h2>MTA capital plans over time</h2><span class="cap">By plan</span></div>
+      <p class="ci-read" id="mta-reading"></p>
       <div class="chart-box"><canvas id="chart-mta-plans" data-ci-col="Capital plan" data-ci-val="Current allocation"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="mta-reading"></div>
-      <div class="tnote">Each bar is the total current allocation of one MTA capital plan, across five consecutive five-year programs, showing the program's growth over time. Figures are current planned dollars, converted from the source's thousands, not awards or actual outlays.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is the total current allocation of one MTA capital plan, across five consecutive five-year programs, showing the program's growth over time. Figures are current planned dollars, converted from the source's thousands, not awards or actual outlays.</p></details></div>
     </div>
   </section>
 

@@ -486,7 +486,7 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
 .ci-open .ci-how .tnote{margin:var(--s-1) 0 0;padding:0;border:0;max-width:72ch;font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line)}
 .ci-foot__tools,.ci-foot__tools .ci-viewseg,.ci-foot__tools .ci-chart__dl{display:flex;gap:var(--s-2)}
 .ci-foot__tools .ci-viewseg button[aria-pressed="true"]{display:none}
-.ci-open .ci-table-wrap,.ci-open .ci-table-wrap > table > thead th,.ci-open .ci-table-wrap > table > tbody > tr > :first-child:not([colspan]),.ci-open .ci-table-wrap > table > thead > tr > :first-child{background:var(--paper)}
+.ci-open .ci-table-wrap,.ci-open .ci-table-wrap > table > thead th,.ci-open .ci-table-wrap > table > tbody > tr > :first-child:not([colspan]),.ci-open .ci-table-wrap > table > thead > tr > :first-child,.ci-open .ci-table-wrap--rank > table > tbody > tr > :nth-child(2):not([colspan]),.ci-open .ci-table-wrap--rank > table > thead > tr > :nth-child(2){background:var(--paper)}
 .ci-open .ci-table-wrap:has(> table > tbody > tr:nth-child(16)){max-height:none;overflow:visible}
 .ci-open .pill{padding:0;background:none;font:inherit;letter-spacing:0;text-transform:none;color:inherit}
 .ci-open tr.grp-row td{padding:var(--s-4) var(--s-2) var(--s-2);font-size:var(--t-body-sm-size);font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}

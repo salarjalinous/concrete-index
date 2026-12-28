@@ -3,7 +3,7 @@ const TOKEN = '3TAzQQPiSG2T4WGWfYYUxxqfJ';
 const SCA_API = 'https://data.cityofnewyork.us/resource/8586-3zfm.json';
 const SCA_META = 'https://data.cityofnewyork.us/api/views/8586-3zfm.json';
 const MTA_API = 'https://data.ny.gov/resource/kizb-nxtu.json';
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
+const COLOR = '#243b53', GRID = '#e6ddd5';
 
 async function getJSON(api, params){
   return ci.getJSON(api, params);
@@ -103,34 +103,21 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   titleFont:{family:"'Public Sans',sans-serif",weight:'600',size:12}, bodyFont:{family:"'IBM Plex Mono',monospace",size:12},
   caretSize:5
 });
-const charts = {};
-function destroyChart(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
-
-// Category labels on the y axis get whatever width Chart.js will give them, and
-// a long agency name ("Metropolitan Transportation Authority") was being cut off
-// mid-word with no ellipsis, reading as "tropolitan Transportation Authority".
-// Truncate the tick to a fixed width; the tooltip still carries the full name.
-const TICK_MAX = 24;
-function truncTick(s){
-  s = String(s == null ? '' : s);
-  return s.length > TICK_MAX ? s.slice(0, TICK_MAX - 1).trimEnd() + '…' : s;
-}
+const { draw, ANIM } = ci.live;
 
 function hBar(canvasId, labels, data, color, countFor){
-  destroyChart(canvasId);
-  charts[canvasId] = new Chart(document.getElementById(canvasId), {
+  draw(canvasId, {
     type:'bar',
     data:{ labels, datasets:[{ data, backgroundColor: color, borderRadius:1, barThickness:18 }]},
     options:{
-      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false},
         tooltip:{callbacks:{
           title:(items)=> items.length ? String(labels[items[0].dataIndex]) : '',
           label:(c)=> fmtMoney(c.parsed.x) + (countFor ? ' · ' + countFor[c.dataIndex] : '')}} },
       scales:{
         x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>fmtMoney(v), maxTicksLimit:5}},
-        y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:12.5},
-          callback:function(v){ return truncTick(this.getLabelForValue(v)); }}}
+        y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:12.5}, callback:ci.wrapTick}}
       }
     }
   });
@@ -146,13 +133,14 @@ function renderSCA(){
     document.getElementById('kpi-sca').textContent = '–';
     document.getElementById('kpi-sca-n').textContent = '–';
     document.getElementById('sca').insertAdjacentHTML('beforebegin', unavail('NYC Open Data, SCA'));
+    document.getElementById('sca').style.display = 'none';
     return;
   }
   document.getElementById('kpi-sca').textContent = fmtMoney(D.scaTotal);
   document.getElementById('kpi-sca-note').textContent = 'awarded value in active construction';
   document.getElementById('kpi-sca-n').textContent = fmtInt(D.scaCount);
 
-  hBar('chart-sca-boro', D.boro.map(r=>r.name), D.boro.map(r=>r.s), COLOR_B,
+  hBar('chart-sca-boro', D.boro.map(r=>r.name), D.boro.map(r=>r.s), COLOR,
     D.boro.map(r=>fmtInt(r.n)+' projects'));
   // The bars sum to the headline. Say so, and name the exception if one exists.
   const un = D.boroUnassigned;
@@ -161,9 +149,10 @@ function renderSCA(){
       ' carrying no borough code appear as Not assigned.'
     : 'The bars sum to the headline: every active project carries a borough.';
 
-  const cip = D.type.find(t=>t.consttype==='CIP'), cap = D.type.find(t=>t.consttype==='Capacity');
-  document.getElementById('sca-reading').innerHTML =
-    `<strong>Reading:</strong> ${cip&&cap ? `capital improvements (roofs, masonry, systems) make up ${fmtMoney(parseFloat(cip.s))} of the active program; new capacity (new schools and additions) accounts for ${fmtMoney(parseFloat(cap.s))}.` : ''} School construction runs steady and spreads across all five boroughs, a base layer of demand under the city's construction market.`;
+  const cip = D.type.find(t=>t.consttype==='CIP'), cap = D.type.find(t=>/^cap/i.test(t.consttype));
+  document.getElementById('sca-reading').innerHTML = cip && cap
+    ? `Capital improvements (roofs, masonry, systems) make up ${fmtMoney(parseFloat(cip.s))} of the active program. New schools and additions account for ${fmtMoney(parseFloat(cap.s))}.`
+    : 'Awarded value of projects under construction.';
 
   document.querySelector('#tbl-sca tbody').innerHTML = D.top.map((r,i)=>`<tr>
     <td class="rank">${i+1}</td>
@@ -176,6 +165,7 @@ function renderMTA(){
     document.getElementById('kpi-mta').textContent = '–';
     document.getElementById('kpi-mta-g').textContent = '–';
     document.getElementById('mta').insertAdjacentHTML('beforebegin', unavail('data.ny.gov, MTA'));
+    document.getElementById('mta').style.display = 'none';
     return;
   }
   // Guard the plan lookups: a label shift should degrade the KPI to a dash,
@@ -195,23 +185,21 @@ function renderMTA(){
     document.getElementById('kpi-mta-g').textContent = '–';
   }
 
-  hBar('chart-mta-agency', D.mtaAg.map(r=>r.a), D.mtaAg.map(r=>r.s), COLOR_A);
-  destroyChart('chart-mta-plans');
-  charts['chart-mta-plans'] = new Chart(document.getElementById('chart-mta-plans'), {
+  hBar('chart-mta-agency', D.mtaAg.map(r=>r.a), D.mtaAg.map(r=>r.s), COLOR);
+  draw('chart-mta-plans', {
     type:'bar',
-    data:{ labels: D.mtaPlans.map(p=>p.p), datasets:[{ data: D.mtaPlans.map(p=>p.s), backgroundColor: COLOR_B, borderRadius:1 }]},
-    options:{ responsive:true, maintainAspectRatio:false,
+    data:{ labels: D.mtaPlans.map(p=>p.p.replace(/ - \d\d(?=\d\d$)/,'–')), datasets:[{ data: D.mtaPlans.map(p=>p.s), backgroundColor: COLOR, borderRadius:1 }]},
+    options:{ responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.y)}} },
       scales:{ x:{grid:{display:false}}, y:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>fmtMoney(v), maxTicksLimit:5}} }
     }
   });
-  if(plan29 && plan24 && plan24.s > 0){
-    document.getElementById('mta-reading').innerHTML =
-      `<strong>Reading:</strong> the MTA's plan has grown every cycle in nominal dollars. The 2025–29 program, at <strong>${fmtMoney(plan29.s)}</strong>, runs ${(plan29.s/plan24.s).toFixed(1)}× the current allocation of the 2020–24 plan. That comparison is not adjusted for construction cost; see the “<a href="/analysis/">Analysis</a>” page's cost-adjusted index for how much of any nominal gain over the same span is price rather than added work.`;
-  } else {
-    document.getElementById('mta-reading').innerHTML =
-      `<strong>Reading:</strong> the MTA's capital program is a separate pool of public work from the City's, on its own ledger.`;
-  }
+  const agTop = D.mtaAg[0];
+  document.getElementById('mta-agency-reading').innerHTML = agTop
+    ? `<strong>${esc(agTop.a)}</strong> holds the largest allocation.` : 'Current allocations in the active plan.';
+  document.getElementById('mta-reading').innerHTML = plan29 && plan24 && plan24.s > 0
+    ? `The 2025–29 program, at <strong>${fmtMoney(plan29.s)}</strong>, is ${(plan29.s/plan24.s).toFixed(1)}× the 2020–24 plan before adjusting for <a href="/analysis/#cost-adjusted">construction cost</a>.`
+    : 'Total current allocation of each five-year plan.';
 }
 
 function render(){ renderSCA(); renderMTA(); }
@@ -226,11 +214,9 @@ function render(){ renderSCA(); renderMTA(); }
   }
   // The SCA extract is a snapshot, not a live feed: say when it was last
   // republished, so nobody reads today's page as today's site conditions.
-  const asOf = D.scaAsOf ? `SCA snapshot as of <strong>${esc(fmtDay(D.scaAsOf))}</strong> · ` : '';
-  document.getElementById('series-asof').textContent = D.scaAsOf ? fmtDay(D.scaAsOf).toUpperCase() : '–';
-  document.getElementById('asof').innerHTML = D.scaOk
-    ? `${asOf}SCA active construction and MTA capital dashboard · <strong>${fmtInt(D.scaCount)}</strong> school projects · five MTA plans`
-    : `MTA capital dashboard · SCA data temporarily unavailable`;
+  const asOf = D.scaAsOf ? ` · SCA snapshot as of <strong id="series-asof">${esc(fmtDay(D.scaAsOf))}</strong>` : '';
+  document.getElementById('asof').innerHTML =
+    'Sources: <a href="/sources/">NYC Open Data and Open NY</a>' + (D.scaOk ? asOf : ' · SCA data temporarily unavailable');
   document.getElementById('loader').style.display='none';
   document.getElementById('app').style.display='block';
   render();
