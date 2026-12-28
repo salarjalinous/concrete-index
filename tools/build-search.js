@@ -14,7 +14,8 @@
 const fs = require('fs');
 const path = require('path');
 const P = require('../lib/plan-core.js');
-const { scopeText } = require('../assets/pages/contracts.js');
+require('../assets/ci.js');
+const ci = globalThis.ci;
 
 const clean = (s) => String(s == null ? '' : s).replace(/[\x00-\x1F\x7F]/g, ' ').replace(/\s+/g, ' ').trim();
 // The Contractors page's rule for treating two spellings as one name.
@@ -51,7 +52,7 @@ function projects(plan) {
 
 function contracts(index) {
   const at = Object.fromEntries(index.fields.map((f, i) => [f, i]));
-  return index.rows.map((r) => [r[at.contract_id], clean(r[at.vendor]), clean(scopeText({ purpose: r[at.purpose] })), index.dicts.agency[r[at.agency]] || '', r[at.pin] || '', r[at.current_amount] || r[at.original_amount] || 0])
+  return index.rows.map((r) => [r[at.contract_id], clean(r[at.vendor]), clean(ci.scrubContact(r[at.purpose])), index.dicts.agency[r[at.agency]] || '', r[at.pin] || '', r[at.current_amount] || r[at.original_amount] || 0])
     .sort((a, b) => b[5] - a[5] || a[0].localeCompare(b[0])).map((r) => r.slice(0, 5));
 }
 

@@ -268,6 +268,25 @@
       }) };
     });
   };
+  /* The scope (purpose) field occasionally holds a City staff contact instead of a
+     description. Emails and phone numbers are never shown: a segment carrying one
+     is dropped, and so is a bare person-name segment next to it. The data file is
+     left as published; this runs at render and search time only. */
+  var CONTACT_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  var CONTACT_PHONE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b(?:\s*(?:x|ext\.?)\s*\d{1,6})?/i;
+  var NAME_LIKE = /^(?:[A-Z][A-Za-z'.-]*\s+){1,3}[A-Z][A-Za-z'.-]*$/;
+  ci.scrubContact = function (s) {
+    s = s == null ? '' : String(s);
+    if(!CONTACT_EMAIL.test(s) && !CONTACT_PHONE.test(s)) return s;
+    var parts = s.split(/\s*[,;|]\s*/);
+    var hit = parts.map(function(p){ return CONTACT_EMAIL.test(p) || CONTACT_PHONE.test(p); });
+    var kept = parts.filter(function(p, i){
+      if(hit[i] || !p) return false;
+      var nextToHit = (i > 0 && hit[i-1]) || (i < parts.length - 1 && hit[i+1]);
+      return !(nextToHit && NAME_LIKE.test(p.trim()));
+    });
+    return kept.join(', ').trim();
+  };
   /* One contract's monthly payment curve, from its shard (lib/contract-core.js shardOf). */
   ci.contractCurve = function (id) {
     var h = 0x811c9dc5, s = String(id);

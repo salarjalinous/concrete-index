@@ -222,7 +222,12 @@ async function loadCheckbook(){
     if(!res.ok) throw new Error('checkbook ' + res.status);
     const d = await res.json();
     checkbook.meta = d.meta || null;
-    checkbook.vendors = d.vendors || {};
+    // The nightly file keeps periods and commas in some of its keys, so every
+    // key goes through this page's name rule before a firm is looked up.
+    for(const [k, v] of Object.entries(d.vendors || {})){
+      const n = normName(k), had = checkbook.vendors[n];
+      if(!had || v.registered > had.registered) checkbook.vendors[n] = v;
+    }
     checkbook.loaded = true;
   }catch(e){ /* page still works without the Checkbook block */ }
 }
@@ -314,7 +319,7 @@ async function runSearch(q, firm){
   let rows = [], failed = false;
   try{
     rows = await getJSON({
-      '$select':'start_date,agency_name,category_description,selection_method_description,short_title,vendor_name,contract_amount',
+      '$select':'start_date,agency_name,category_description,selection_method_description,short_title,vendor_name,contract_amount,pin',
       '$where':where,
       '$order':'start_date DESC','$limit':'5000'
     });
@@ -332,6 +337,7 @@ async function runSearch(q, firm){
     method: r.selection_method_description || '',
     title: r.short_title || '(untitled)',
     vendor: (r.vendor_name || '').trim(),
+    pin: (r.pin || '').trim(),
     amount: parseFloat(r.contract_amount) || 0,
     gkey: groupKeyFor(r.vendor_name)
   }));
@@ -371,9 +377,12 @@ async function runSearch(q, firm){
   }
 
   const sorted = [...state.groups.values()].sort((a,b)=>groupRank(b)-groupRank(a));
-  // A link can name one of the firms found; otherwise the largest opens.
+  // A link can name one of the firms found. Otherwise the firm whose name is
+  // exactly what was searched opens, and failing that the largest.
+  const exact = sorted.find(g => firmKey(g.key) === firmKey(q));
   if(!state.groups.has(state.firm)) state.firm = '';
-  state.active = state.firm || sorted[0].key;
+  state.active = state.firm || (exact || sorted[0]).key;
+  state.allNames = false;
   syncView();
 
   renderGroupPicker();
@@ -383,6 +392,9 @@ async function runSearch(q, firm){
   // recover from, so the profile's two charts rendered permanently blank on
   // every cold deep link and in-page search. Reveal first, then draw.
   document.getElementById('profile').style.display = 'block';
+  // The firm comes first; the notes on searching follow its record.
+  document.getElementById('profile').after(document.getElementById('lookup-hints'));
+  document.getElementById('content').classList.add('has-profile');
   renderProfile();
 }
 function groupRank(g){
@@ -395,9 +407,12 @@ function renderGroupPicker(){
   const el = document.getElementById('chips');
   const groups = [...state.groups.values()].sort((a,b)=>groupRank(b)-groupRank(a));
   if(groups.length <= 1){ el.innerHTML = ''; return; }
-  el.innerHTML = groups.map(g =>
+  // The firm open now is always among the names shown.
+  const lead = groups.slice(0, 5), on = groups.find(g => g.key === state.active);
+  const shown = state.allNames || groups.length <= 7 ? groups : lead.includes(on) ? lead : lead.slice(0, 4).concat(on);
+  el.innerHTML = `<p class="chips__lead">${fmtInt(groups.length)} names match. Choose one:</p>` + shown.map(g =>
     `<button class="chip ${g.key===state.active?'on':''}" data-action="select-group" data-key="${ci.esc(g.key)}">${escName(g.key)} · ${fmtMoney(groupRank(g))}${g.total<=0&&g.ny?' MTA/State':''}</button>`
-  ).join('');
+  ).join('') + (shown.length < groups.length ? `<button class="chip chip--more" data-action="all-names">Show all ${fmtInt(groups.length)}</button>` : '');
 }
 function selectGroup(key){
   if(!state.groups.has(key)) return;
@@ -617,8 +632,8 @@ function renderProfile(){
     document.querySelector('#tbl-recent tbody').innerHTML = rows.slice(0,15).map(r=>`<tr role="row">
       <td role="cell" class="mono u-nowrap st-l">${fmtDate(r.date)}</td>
       <td role="cell" class="st-t"><div class="t-title">${esc(r.title)}</div>
-          <div class="t-sub">${escName(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div></td>
-      <td role="cell" class="st-m">${esc(r.agency)}</td>
+          <div class="t-sub">${escName(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span>${r.pin ? `<span data-pin="${ci.esc(r.pin)}"></span>` : ''}</div></td>
+      <td role="cell" class="st-m">${ci.agencyLink(r.agency)}</td>
       <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
     </tr>`).join('');
 
@@ -626,6 +641,67 @@ function renderProfile(){
   }
 
   renderNYWork(grp);
+  renderRegistered(grp);
+}
+
+/* ================= registered contracts =================
+   The nightly contract file, read once on the first search. A contract belongs
+   to the firm when its vendor name is the same name under this page's rules;
+   nothing is matched on a resemblance. */
+let contractFile = null;
+function firmKey(name){ return normName(alias.variantToParent.get(normName(name)) || name); }
+function firmContracts(all, key){
+  const k = firmKey(key);
+  return all.filter(c => firmKey(c.vendor) === k)
+    .sort((a,b) => (b.registration_date || '').localeCompare(a.registration_date || '') || a.contract_id.localeCompare(b.contract_id));
+}
+function contractUrl(id){ return '/contracts/?q=' + encodeURIComponent(id) + '&id=' + encodeURIComponent(id); }
+const REG_ROWS = 10;
+async function renderRegistered(grp){
+  const sec = document.getElementById('reg-section');
+  sec.style.display = 'none';
+  let file;
+  try{ file = await (contractFile = contractFile || ci.contractIndex()); }
+  catch(e){ contractFile = null; return; }
+  if(state.groups.get(state.active) !== grp) return;   // the reader moved on
+
+  const list = firmContracts(file.contracts, grp.key);
+  linkNotices(grp, file.contracts);
+  if(!list.length) return;
+  const today = new Date().toISOString().slice(0,10);
+  const open = list.filter(c => (c.end_date || '') >= today).length;
+  document.getElementById('reg-cap').textContent = 'Checkbook NYC, newest first';
+  setRead('reg-read', `<strong>${fmtInt(list.length)}</strong> City construction contract${list.length===1?'':'s'} registered under this name. ${open ? fmtInt(open) : 'None'} ${open > 1 ? 'have' : 'has'} a scheduled end date still to come.`);
+  const names = [...new Set(list.map(c => c.vendor))].sort();
+  document.getElementById('reg-names').textContent = `Registered under: ${names.map(cleanName).join('; ')}.`;
+  const more = document.getElementById('reg-more');
+  const paint = n => {
+    document.querySelector('#tbl-registered tbody').innerHTML = list.slice(0, n).map(c => {
+      const amt = +c.current_amount > 0 ? +c.current_amount : +c.original_amount || 0;
+      return `<tr role="row">
+      <td role="cell" class="mono u-nowrap st-l">${c.registration_date ? ci.fmt(new Date(c.registration_date + 'T12:00:00'), 'date') : '–'}</td>
+      <td role="cell" class="st-t"><a class="t-title" href="${contractUrl(c.contract_id)}">${esc(ci.scrubContact(c.purpose) || c.contract_id)}</a><div class="t-sub">${esc(c.contract_id)}</div></td>
+      <td role="cell" class="st-m">${ci.agencyLink(c.agency, String(c.agency || '–').replace(/^Department of /, ''))}</td>
+      <td role="cell" class="num amt st-r">${amt ? fmtMoney(amt) : '–'}</td>
+      <td role="cell" class="num amt st-h" data-l="Paid to date">${fmtMoney(+c.paid_to_date || 0)}</td>
+      <td role="cell" class="num st-h" data-l="% paid">${c.pct_paid_to_date == null ? '–' : ci.fmt(c.pct_paid_to_date, 'pct')}</td>
+    </tr>`; }).join('');
+    more.style.display = n < list.length ? '' : 'none';
+  };
+  more.textContent = `Show all ${fmtInt(list.length)}`;
+  more.onclick = () => paint(list.length);
+  paint(REG_ROWS);
+  sec.style.display = '';
+}
+/* An award notice links to its registered contract where both carry the same PIN. */
+function linkNotices(grp, contracts){
+  const byPin = new Map();
+  contracts.forEach(c => { if(c.pin && c.pin.length >= 8 && !/^(.)\1*$/.test(c.pin)) byPin.set(c.pin, (byPin.get(c.pin) || []).concat(c)); });
+  document.querySelectorAll('#tbl-recent [data-pin]').forEach(el => {
+    const hit = byPin.get(el.getAttribute('data-pin')) || [];
+    const c = hit.length === 1 ? hit[0] : hit.find(x => firmKey(x.vendor) === firmKey(grp.key));
+    if(c) el.innerHTML = ` · <a class="ci-xlink" href="${contractUrl(c.contract_id)}">Registered ${c.registration_date ? ci.fmt(new Date(c.registration_date + 'T12:00:00'), 'date') : 'contract'}</a>`;
+  });
 }
 
 function renderNYWork(grp){
@@ -707,6 +783,7 @@ window.selectGroup = selectGroup;
 // Buttons built from data carry their argument in a data-* attribute written
 // through ci.esc(), never as code; one delegated listener in ci.js calls these.
 ci.on('run-search', function(el){ runSearch(el.getAttribute('data-q')); });
+ci.on('all-names', function(){ state.allNames = true; renderGroupPicker(); });
 ci.on('select-group', function(el){ selectGroup(el.getAttribute('data-key')); });
 
 // Search box as a combobox. Suggestions come from names already on the page

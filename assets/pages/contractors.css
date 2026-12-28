@@ -72,3 +72,6 @@ td .t-sub{font-size:var(--fs-12);color:var(--muted)}
 #kpi-ag{font-size:var(--fs-18);line-height:1.3}
 .tnote{font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted);max-width:88ch}
 .market-head{padding-top:var(--s-16)}
+.has-profile .ci-head__lede{display:none}
+.chips__lead{flex:1 0 100%;font-size:var(--t-body-sm-size);color:var(--muted)}
+.chip--more{border-color:transparent;color:var(--accent)}
