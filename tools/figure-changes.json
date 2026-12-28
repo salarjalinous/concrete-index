@@ -20,5 +20,8 @@
   {"page":"pipeline","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"},
   {"page":"contracts","figure":"#tbl-note","why":"moved behind How this is measured"},
   {"page":"contracts","figure":"#asof","why":"one source line; the contract count is the first figure on the page"},
-  {"page":"contracts","figure":"table tbl:*","why":"the Registered column repeated the current amount; it now shows the registration date its sort uses"}
+  {"page":"contracts","figure":"table tbl:*","why":"the Registered column repeated the current amount; it now shows the registration date its sort uses"},
+  {"page":"funnel","figure":"#asof","why":"one source line; the count of plan periods is dropped"},
+  {"page":"funnel","figure":"#stages-sub","why":"moved behind How this is measured"},
+  {"page":"funnel","figure":"#stage-rows","why":"the label spells out trailing 12 months in place of TTM"}
 ]

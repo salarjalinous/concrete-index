@@ -327,7 +327,7 @@ function fmtInt(v){ return v.toLocaleString('en-US'); }
 function esc(s){ const d = document.createElement('div'); d.textContent = String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
 
 /* ================= rendering ================= */
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', COLOR_C = '#276b45', GRID = '#e6ddd5';
+const COLOR = '#243b53', GRID = '#e6ddd5';
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
 Chart.defaults.font.size = 12;
 Chart.defaults.color = '#6b5e56';
@@ -337,8 +337,8 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   titleFont:{family:"'Public Sans',sans-serif",weight:'600',size:12}, bodyFont:{family:"'IBM Plex Mono',monospace",size:12},
   caretSize:5
 });
-const charts = {};
-function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const { draw, ANIM } = ci.live;
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
 
 function renderKpis(){
   const committed = state.pipeline.total, spent = ttmSpend();
@@ -377,9 +377,9 @@ function cbkFYLabel(meta){
 function cbkFY(){ return cbkFYLabel(state.checkbook.meta); }
 function renderStages(){
   const stages = [
-    { t:'Committed', s:'stock · full capital plan, unspent', v: state.pipeline.total, c: COLOR_B },
-    { t:'Awarded', s:'flow · construction awards, TTM', v: state.awards.ttm, c: COLOR_A },
-    { t:'Spent', s:'flow · capital outlays, trailing year', v: ttmSpend(), c: COLOR_C }
+    { t:'Committed', s:'stock · full capital plan, unspent', v: state.pipeline.total },
+    { t:'Awarded', s:'flow · construction awards, trailing 12 months', v: state.awards.ttm },
+    { t:'Spent', s:'flow · capital outlays, trailing year', v: ttmSpend() }
   ];
   // Paid (Checkbook): a fourth, separate ledger. Disbursements on registered
   // construction contracts to named vendors, City scope, over the FY window in
@@ -392,7 +392,7 @@ function renderStages(){
     const asOf = cbkAsOf();
     stages.push({ t:'Paid (Checkbook)',
       s:'disbursed · registered contracts, '+cbkFY().short + (asOf ? ' · as of '+asOf : ''),
-      v: state.checkbook.paid, c: COLOR_B });
+      v: state.checkbook.paid });
   }
   if(state.checkbookOk){
     const fyLong = cbkFY().long;
@@ -404,7 +404,7 @@ function renderStages(){
   document.getElementById('stage-rows').innerHTML = stages.map(s=>`
     <div class="stage-row">
       <div class="stage-name"><div class="s-t">${esc(s.t)}</div><div class="s-s">${esc(s.s)}</div></div>
-      <div class="stage-bar-track"><div class="stage-bar" data-ci-style="width:${(s.v/max*100).toFixed(1)}%;background:${s.c}"></div></div>
+      <div class="stage-bar-track"><div class="stage-bar" data-ci-style="width:${(s.v/max*100).toFixed(1)}%;background:${COLOR}"></div></div>
       <div class="stage-val">${fmtMoney(s.v)}</div>
     </div>`).join('');
   const base = 'Each stage is a separate reading drawn from a different ledger. '
@@ -426,7 +426,8 @@ function renderStages(){
       + '; that figure is ' + Math.floor(state.checkbook.ageHours / 24)
       + ' days old, while every other figure on this page is read live on load.'
     : '';
-  document.getElementById('stages-sub').textContent = base + cbkNote + staleNote;
+  document.getElementById('stages-sub').textContent = base + cbkNote;
+  setRead('stages-read', 'Each gauge is a separate reading, so they are never added together.' + esc(staleNote));
 
   /* Footer attribution follows the same rule as the figures. Plan and award are
      read live from Socrata on load, so they say "on load"; Paid is the one figure
@@ -443,27 +444,34 @@ function renderStages(){
   }
 }
 
-function vBar(canvasId, labels, data, color){
-  destroy(canvasId);
-  charts[canvasId] = new Chart(document.getElementById(canvasId), {
+function vBar(canvasId, labels, data){
+  draw(canvasId, {
     type:'bar',
-    data:{ labels, datasets:[{ data, backgroundColor: color, borderRadius:1 }] },
+    data:{ labels, datasets:[{ data, backgroundColor: COLOR, borderRadius:1 }] },
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false},
         tooltip:{callbacks:{label:(c)=> fmtMoney(c.parsed.y)}} },
       scales:{
-        x:{grid:{display:false}, ticks:{maxRotation:0}},
+        x:{grid:{display:false}, ticks:{maxRotation:0, callback:function(v){ const s = this.getLabelForValue(v).split(' → '); return s.length > 1 ? [s[0], '→ ' + s[1]] : s[0]; }}},
         y:{grid:{color:GRID}, border:{display:false}, ticks:{callback:(v)=>fmtMoney(v), maxTicksLimit:5}}
       }
     }
   });
 }
 
+/* The award window is twelve complete months, so unless it starts a quarter its
+   first and last bars each cover part of one. */
+const PART_QUARTERS = new Date().getUTCMonth() % 3 ? ' The first and last quarters shown are partial.' : '';
 function renderTrends(){
-  vBar('chart-spend', state.spendPeriods.map(p=>p.label), state.spendPeriods.map(p=>p.total), COLOR_C);
+  vBar('chart-spend', state.spendPeriods.map(p=>p.label), state.spendPeriods.map(p=>p.total));
+  const sp = state.spendPeriods, n = sp.length, ends = state.periods.slice(-2).map(fmtPeriodLong);
+  if(n) setRead('spend-read', `The City paid out <strong>${fmtMoney(sp[n-1].total)}</strong> between the ${ends[0]} and ${ends[1]} plans` +
+    (n > 1 ? `, against ${fmtMoney(sp[n-2].total)} in the period before.` : '.'));
   if(state.awardsOk){
-    vBar('chart-award', state.awards.byQuarter.map(q=>q[0]), state.awards.byQuarter.map(q=>q[1]), COLOR_A);
+    vBar('chart-award', state.awards.byQuarter.map(q=>q[0]), state.awards.byQuarter.map(q=>q[1]));
+    const top = state.awards.byQuarter.reduce((a,q) => q[1] > a[1] ? q : a);
+    setRead('award-read', `The highest quarter was ${esc(top[0])}, at <strong>${fmtMoney(top[1])}</strong>.${PART_QUARTERS}`);
   }
 }
 
@@ -489,14 +497,17 @@ function renderVelocity(){
       const yrs = sp >= MIN_SPEND ? pipe/sp : null;
       return { code, pipe, sp, aw, yrs };
     });
-  const medianYrs = (()=>{ const v = rows.filter(r=>r.yrs!==null).map(r=>r.yrs).sort((a,b)=>a-b);
-    return v.length ? v[Math.floor(v.length/2)] : 0; })();
-  document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr>
-    <td><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
-    <td class="num amt">${fmtMoney(r.pipe)}</td>
-    <td class="num amt">${r.sp >= MIN_SHOWN_SPEND ? fmtMoney(r.sp) : '<span class="na">–</span>'}</td>
-    <td class="num amt">${r.aw!==undefined ? fmtMoney(r.aw) : '–'}</td>
-    <td class="num"><span class="yrs ${r.yrs===null?'':(r.yrs>medianYrs*1.5?'slow':(r.yrs<medianYrs*.67?'fast':''))}">${r.yrs===null?'–':r.yrs.toFixed(1)}</span></td>
+  const paced = rows.filter(r => r.yrs !== null).sort((a,b) => a.yrs - b.yrs);
+  if(paced.length > 1){
+    const lo = paced[0], hi = paced[paced.length-1];
+    setRead('velocity-read', `Open pipeline runs from <strong>${lo.yrs.toFixed(1)} years</strong> of spending at ${esc(agencyLabel(lo.code))} to <strong>${hi.yrs.toFixed(1)} years</strong> at ${esc(agencyLabel(hi.code))}.`);
+  }
+  document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr role="row">
+    <td role="cell" class="st-l"><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
+    <td role="cell" class="num amt st-r">${fmtMoney(r.pipe)}</td>
+    <td role="cell" class="num amt st-h" data-l="Spent">${r.sp >= MIN_SHOWN_SPEND ? fmtMoney(r.sp) : '<span class="na">–</span>'}</td>
+    <td role="cell" class="num amt st-h" data-l="Awarded">${r.aw!==undefined ? fmtMoney(r.aw) : '–'}</td>
+    <td role="cell" class="num st-h" data-l="Backlog, years">${r.yrs===null?'–':r.yrs.toFixed(1)}</td>
   </tr>`).join('');
 }
 
@@ -521,8 +532,7 @@ function unavailNote(host){
   const latest = state.periods[state.periods.length-1];
   const throughMonth = ci.fmt(isoCompleteMonthBoundary(1), 'month-long');
   document.getElementById('asof').innerHTML =
-    `Capital plan through <strong>${fmtPeriodLong(latest)}</strong> · awards through ${throughMonth} · spending measured across ${state.spendPeriods.length} plan-to-plan periods`;
-  document.getElementById('series-asof').textContent = fmtPeriodLong(latest).toUpperCase();
+    `Sources: <a href="/sources/">capital plan, City Record and Checkbook NYC</a>. Plan of <strong>${fmtPeriodLong(latest)}</strong>, awards through <strong>${throughMonth}</strong>.`;
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   if(!state.awardsOk){
