@@ -15,5 +15,7 @@
   {"page":"awarded","figure":"#asof","why":"one source line; the five-year notice count is dropped"},
   {"page":"awarded","figure":"#trend-sub","why":"replaced by a reading of the highest and average month"},
   {"page":"awarded","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"},
-  {"page":"awarded","figure":"#seg-size","why":"the size filter is now a menu; the same sizes are offered"}
+  {"page":"awarded","figure":"#seg-size","why":"the size filter is now a menu; the same sizes are offered"},
+  {"page":"pipeline","figure":"#asof","why":"one source line; the project count is in the line beneath the stat cards"},
+  {"page":"pipeline","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"}
 ]

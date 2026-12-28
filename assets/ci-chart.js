@@ -47,14 +47,31 @@
     });
   }
 
+  // Draw a chart once, then change its data in place, so a filter never blanks it.
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.ci.live = {
+    ANIM: { duration: still ? 0 : 240 },
+    draw: function (canvasId, config) {
+      var cv = document.getElementById(canvasId), c = Chart.getChart(cv);
+      if (!c) return new Chart(cv, config);
+      c.data = config.data;
+      c.options = config.options;
+      c.update();
+      return c;
+    }
+  };
+
   // Category labels break onto two lines when the chart is narrow, instead of
-  // running off its left edge. Use as a y-axis ticks.callback.
+  // running off its left edge. A longer name ends in an ellipsis; the tooltip
+  // and the table carry it in full. Use as a y-axis ticks.callback.
   window.ci.wrapTick = function (v) {
     var s = String(this.getLabelForValue(v));
     if (this.chart.width >= 520 || s.length <= 18) return s;
     var words = s.split(' '), a = '';
     while (words.length && (!a || (a + ' ' + words[0]).length <= 18)) a = a ? a + ' ' + words.shift() : words.shift();
-    return words.length ? [a, words.join(' ')] : a;
+    var b = '';
+    while (words.length && (!b || (b + ' ' + words[0]).length <= 22)) b = b ? b + ' ' + words.shift() : words.shift();
+    return b ? [a, words.length ? b.replace(/ And$/, '') + '…' : b] : a;
   };
 
   Chart.register({
