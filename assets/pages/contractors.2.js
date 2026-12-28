@@ -19,9 +19,7 @@ const state = {
 };
 
 async function getJSON(params){
-  const res = await fetch(AWARD_API + '?' + new URLSearchParams(params), {cache:'no-store', headers:{'X-App-Token':'3TAzQQPiSG2T4WGWfYYUxxqfJ'}});
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(AWARD_API, params);
 }
 
 /* deterministic normalization, mirrors the alias-build reference exactly:

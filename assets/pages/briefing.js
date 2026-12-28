@@ -5,9 +5,7 @@ const AWARD_API = 'https://data.cityofnewyork.us/resource/qyyg-4tf5.json';
 const MEGA = 500e6; // $500M+ megaprojects are excluded from the trend, same as the Analysis index
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(api, params);
 }
 /* Same calendar day n months back, UTC-anchored, with the day clamped to the
    length of the target month so the end of a long month does not roll forward
@@ -178,6 +176,21 @@ async function fetchAwardsData(){
   D.latestAward = last[0] ? new Date(last[0].start_date) : null;
 }
 
+/* The plan facts from the nightly plan file (ci.planHistory), else the live rows. */
+function planFromHistory(h){
+  const last = h.periods[h.periods.length-1];
+  D.periods = h.periods.slice(-4).map(p=>p.period);
+  D.pipe = last.stages.all.unspent; D.pipePre = last.stages.pre.unspent; D.pipeCount = last.stages.all.count;
+  const top = Object.entries(last.by_agency).sort((a,b)=>b[1][0]-a[1][0])[0];
+  D.topPipeAgency = top && [top[0], top[1][0]];
+  D.spendTTM = h.spend.slice(-3).reduce((a,s)=>a+s.total, 0);
+  D.coverage = D.spendTTM>0 ? D.pipe/D.spendTTM : null;
+}
+async function loadPlanData(){
+  const h = await ci.planHistory().catch(() => null);
+  if(h) planFromHistory(h); else await fetchPlanData();
+}
+
 async function fetchPlanData(){
   const periods = await getJSON(PLAN_API, {'$select':'reporting_period','$group':'reporting_period','$order':'reporting_period DESC','$limit':'4'});
   const ps = periods.map(p=>p.reporting_period).sort();
@@ -281,7 +294,7 @@ function compose(){
 }
 
 (async function init(){
-  const [awardsR, planR] = await Promise.allSettled([fetchAwardsData(), fetchPlanData()]);
+  const [awardsR, planR] = await Promise.allSettled([fetchAwardsData(), loadPlanData()]);
   D.awardsOk = awardsR.status === 'fulfilled';
   D.planOk = planR.status === 'fulfilled';
   if(!D.awardsOk && !D.planOk){

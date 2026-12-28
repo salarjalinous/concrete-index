@@ -5,9 +5,7 @@ const PLAN_API = 'https://data.cityofnewyork.us/resource/fb86-vt7u.json';
 const MEGA = 500e6;
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(api, params);
 }
 function isContinuation(m){ return /renewal|extension/i.test(m||''); }
 
@@ -64,9 +62,29 @@ async function fetchCostData(){
   // Same-origin read of the BLS-derived construction-cost series written by the
   // nightly archive. The browser cannot reach api.bls.gov (locked connect-src),
   // so the cost series is pre-fetched server-side into /data/cost-index.json.
-  const res = await fetch('/data/cost-index.json', { cache:'no-store' });
+  const res = await ci.fetch('/data/cost-index.json', { cache: 'no-cache' });
   if(!res.ok) throw new Error('cost ' + res.status);
   D.cost = await res.json();
+}
+
+/* Conversion, escalation, and procurement supply from the nightly plan file
+   (ci.planHistory), else from the live rows. */
+function planFromHistory(h){
+  D.periods = [h.periods[0], ...h.periods.slice(-3)].map(p=>p.period);
+  D.conv = {};
+  for(const c of h.conversion.slice(-2)) for(const [ph, s] of Object.entries(c.stats)){
+    const t = D.conv[ph] || (D.conv[ph] = {n:0, adv:0, held:0});
+    t.n += s.n; t.adv += s.adv; t.held += s.held;
+  }
+  D.procUnspent = h.latest.procurement_unspent;
+  const e = h.escalation;
+  D.esc = { n:e.n, median:e.median, grewShare:e.grew_share, added:e.added, agRows:e.by_agency };
+}
+async function loadPlanData(){
+  const h = await ci.planHistory().catch(() => null);
+  if(h){ planFromHistory(h); return; }
+  await fetchPlanData();
+  buildConversion(); buildEscalation();
 }
 
 async function fetchPlanData(){
@@ -539,7 +557,7 @@ function unavailNote(host){
 }
 
 (async function init(){
-  const [awardsR, planR, costR] = await Promise.allSettled([fetchAwardsData(), fetchPlanData(), fetchCostData()]);
+  const [awardsR, planR, costR] = await Promise.allSettled([fetchAwardsData(), loadPlanData(), fetchCostData()]);
   D.awardsOk = awardsR.status === 'fulfilled';
   D.planOk = planR.status === 'fulfilled';
   D.costOk = costR.status === 'fulfilled';
@@ -548,7 +566,6 @@ function unavailNote(host){
   // stop the other. Each build is itself wrapped so a data-shape surprise
   // degrades that one section rather than the whole page.
   if(D.awardsOk){ try{ buildIndex(); buildSeasonality(); }catch(e){ D.awardsOk = false; } }
-  if(D.planOk){ try{ buildConversion(); buildEscalation(); }catch(e){ D.planOk = false; } }
   // The cost-adjusted index needs both the monthly award series and the cost series.
   D.adjOk = false;
   if(D.awardsOk && D.costOk){ try{ D.adjOk = buildAdjusted(); }catch(e){ D.adjOk = false; } }
@@ -613,7 +630,7 @@ function unavailNote(host){
 /* ===========================================================================
    Dated-payment tiles (payment S-curve + schedule-pace scatter).
    Self-contained: reads the same same-origin file the Contracts page uses
-   (/data/contract-search.json, sample fallback), independent of the award and
+   (the nightly split of it, or the full file), independent of the award and
    plan fetches above so a slow or failed contract file never blanks the page.
    =========================================================================== */
 (function(){
@@ -724,9 +741,8 @@ function unavailNote(host){
   }
 
   /* ----- render: S-curve ----- */
-  function renderSCurve(cs){
+  function renderSCurve(bundle){
     var card = document.getElementById('scurve');
-    var bundle = sCurveBundle(cs);
     if(!bundle.citywide.length){
       if(card) card.style.display = 'none';
       return;
@@ -868,7 +884,7 @@ function unavailNote(host){
   }
 
   function loadJSON(url){
-    return fetch(url, { cache: 'no-store' }).then(function(res){
+    return ci.fetch(url, { cache: 'no-cache' }).then(function(res){
       if(!res.ok) throw new Error('HTTP ' + res.status); return res.json();
     });
   }
@@ -887,14 +903,19 @@ function unavailNote(host){
   function paintAll(payload){
     if(refusedFixture(payload)){ hideTiles(); return; }
     var cs = (payload && Array.isArray(payload.contracts)) ? payload.contracts : [];
-    try { renderSCurve(cs); } catch(e){ if(window.console) console.error('scurve render', e); var s = document.getElementById('scurve'); if(s) s.style.display = 'none'; }
+    try { renderSCurve(payload.scurve || sCurveBundle(cs)); } catch(e){ if(window.console) console.error('scurve render', e); var s = document.getElementById('scurve'); if(s) s.style.display = 'none'; }
     try { renderSchedPace(cs); } catch(e){ if(window.console) console.error('schedpace render', e); var p = document.getElementById('schedpace'); if(p) p.style.display = 'none'; }
   }
   function hideTiles(){
     ['scurve','schedpace'].forEach(function(id){ var el = document.getElementById(id); if(el) el.style.display = 'none'; });
   }
   function fetchOnce(){
-    return loadJSON(LIVE_URL).catch(function(){ return loadJSON(SAMPLE_URL); });
+    // The curve is computed nightly; schedule pace is measured to the reader's
+    // current day, so it still needs the contracts themselves.
+    return Promise.all([loadJSON('/data/contract-aggregates.json'), ci.contractIndex()]).then(function(a){
+      if(a[0].meta.source_as_of !== a[1].meta.generated) throw new Error('contract files are from different builds');
+      return { contracts: a[1].contracts, scurve: a[0].scurve };
+    }).catch(function(){ return loadJSON(LIVE_URL); }).catch(function(){ return loadJSON(SAMPLE_URL); });
   }
   function start(){
     if(typeof Chart === 'undefined'){ hideTiles(); return; }

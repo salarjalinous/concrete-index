@@ -10,9 +10,7 @@ const HARD_CAT = 'Construction/Construction Services';
 const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(api, params);
 }
 
 /* ---------- phase normalization (same rules as Pipeline/Velocity) ---------- */
@@ -213,7 +211,7 @@ function fmtPeriodLong(p){ return ci.fmt(p, 'period-long'); }
 /* ================= app state ================= */
 const state = {
   latestPeriod: null,
-  planMap: null,             // collapsed latest-snapshot plan
+  planMap: null,             // collapsed latest-snapshot plan (live path only)
   agencyCodes: [],           // capital-plan codes present, ranked by committed
   committedCache: new Map(), // code -> committed agg
   awardCache: new Map(),     // code -> {ok, agg} for awarded side (lazy)
@@ -240,6 +238,20 @@ async function fetchPlan(){
     if(u > 0) totals.set(rec.agency, (totals.get(rec.agency)||0) + u);
   }
   state.agencyCodes = [...totals.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+}
+
+/* The same state from the nightly plan file: per-agency committed figures and
+   the spend periods, without pulling five snapshots of rows. */
+function planFromHistory(h){
+  const m = o => new Map(Object.entries(o));
+  state.latestPeriod = h.latest.period;
+  for(const [code, d] of Object.entries(h.latest.agency_detail))
+    state.committedCache.set(code, { total:d.total, largest:d.largest, byBorough:m(d.by_borough), byCategory:m(d.by_category), largestBoro:m(d.largest_by_borough) });
+  state.agencyCodes = [...state.committedCache].sort((a,b)=>b[1].total-a[1].total).map(e=>e[0]);
+  velState.periods = h.periods.slice(-VEL_SNAPSHOTS).map(p=>p.period);
+  velState.spendPeriods = h.spend.slice(1-VEL_SNAPSHOTS).map(s=>({ total:s.total, byAgency:m(s.by_agency) }));
+  const last = h.periods[h.periods.length-1];
+  velState.pipeline = { total:last.committed.total, byAgency:new Map(Object.entries(last.by_agency).map(([c,v])=>[c, v[0]])) };
 }
 
 /* Awarded side is fetched lazily per agency on selection and cached. Returns
@@ -793,10 +805,10 @@ function wireControls(){
   // The agency profile anchors on its own latest-snapshot plan; the velocity
   // layer is a heavier multi-snapshot pull settled in parallel so a slow or
   // failed velocity fetch never blanks the profile.
-  let planR;
-  const velPlanP = fetchVelocityPlan();
   const velAwardP = fetchVelocityAwards();
-  try { await fetchPlan(); planR = true; }
+  const history = await ci.planHistory().catch(() => null);
+  const velPlanP = history ? Promise.resolve() : fetchVelocityPlan();
+  try { if(history) planFromHistory(history); else await fetchPlan(); }
   catch(e){
     document.getElementById('loader').style.display = 'none';
     document.getElementById('error').style.display = 'block';
@@ -828,12 +840,14 @@ function wireControls(){
    Dated-payment tiles on the Agency page:
    TILE 1  cross-agency payment-velocity section (chart + table)
    TILE 4  a "days to 50% paid" column on the full velocity table
-   Self-contained: reads the same same-origin file the Contracts page uses
-   (/data/contract-search.json, sample fallback), independent of the plan and
+   Self-contained: reads the figures the nightly job computed from the contract file
+   (/data/contract-aggregates.json, or the full contract file when the nightly
+   aggregates are missing), independent of the plan and
    award fetches above so it never blocks or blanks the profile.
    =========================================================================== */
 (function(){
   'use strict';
+  var AGG_URL = '/data/contract-aggregates.json';
   var LIVE_URL = '/data/contract-search.json';
   var SAMPLE_URL = '/data/contract-search.sample.json';
   var MIN_AGENCY_N = 8;
@@ -908,9 +922,7 @@ function wireControls(){
   function shortAgency(name){ return String(name || '').replace(/^Department of /, '').replace(/^New York City /, ''); }
 
   /* ----- TILE 1 render ----- */
-  function renderPayVel(cs){
-    var card = document.getElementById('payvel-sec');
-    var rows = agencyVelocity(cs);
+  function renderPayVel(rows){
     if(!rows.length){
       pvDestroy('payvel');
       var cb = document.getElementById('payvel-chartbox'); if(cb) cb.style.display = 'none';
@@ -954,8 +966,7 @@ function wireControls(){
   }
 
   /* ----- TILE 4: fill the velocity table column ----- */
-  function fillVelocityColumn(cs){
-    var byName = med50ByName(cs);
+  function fillVelocityColumn(byName){
     document.querySelectorAll('#tbl-velocity .payvel-cell').forEach(function(td){
       var code = td.getAttribute('data-code');
       var name = CODE_TO_CONTRACT_NAME[code];
@@ -965,7 +976,7 @@ function wireControls(){
   }
 
   function loadJSON(url){
-    return fetch(url, { cache: 'no-store' }).then(function(res){
+    return ci.fetch(url, { cache: 'no-cache' }).then(function(res){
       if(!res.ok) throw new Error('HTTP ' + res.status); return res.json();
     });
   }
@@ -984,13 +995,15 @@ function wireControls(){
   function paintAll(payload){
     if(refusedFixture(payload)){ hideTile1(); return; }
     var cs = (payload && Array.isArray(payload.contracts)) ? payload.contracts : [];
-    try { renderPayVel(cs); } catch(e){ if(window.console) console.error('payvel render', e); var s = document.getElementById('payvel-sec'); if(s) s.style.display = 'none'; }
-    try { fillVelocityColumn(cs); } catch(e){ if(window.console) console.error('payvel column', e); }
+    var agg = payload && payload.agency_velocity;
+    var byName = agg ? new Map(Object.entries(payload.med50_by_agency)) : med50ByName(cs);
+    try { renderPayVel(agg || agencyVelocity(cs)); } catch(e){ if(window.console) console.error('payvel render', e); var s = document.getElementById('payvel-sec'); if(s) s.style.display = 'none'; }
+    try { fillVelocityColumn(byName); } catch(e){ if(window.console) console.error('payvel column', e); }
   }
   function hideTile1(){ var el = document.getElementById('payvel-sec'); if(el) el.style.display = 'none'; }
   function start(){
     if(typeof Chart === 'undefined'){ hideTile1(); return; }
-    var payloadP = loadJSON(LIVE_URL).catch(function(){ return loadJSON(SAMPLE_URL); });
+    var payloadP = loadJSON(AGG_URL).catch(function(){ return loadJSON(LIVE_URL); }).catch(function(){ return loadJSON(SAMPLE_URL); });
     var tries = 0;
     (function whenReady(){
       // wait for #app reveal (charts need layout) AND for the velocity table to

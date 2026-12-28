@@ -6,9 +6,7 @@ const MTA_API = 'https://data.ny.gov/resource/kizb-nxtu.json';
 const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(api, params);
 }
 function fmtMoney(v){ return ci.fmt(v, 'money'); }
 function fmtInt(v){ return v.toLocaleString('en-US'); }
@@ -48,7 +46,7 @@ async function fetchAll(){
       '$where':"budget_submission_date='Current'",'$group':'capital_plan','$order':'capital_plan'}),
     // Snapshot date for the SCA extract. Metadata only, so a failure here costs
     // the "as of" line and nothing else.
-    fetch(SCA_META).then(r => r.ok ? r.json() : Promise.reject(new Error('meta ' + r.status)))
+    ci.fetch(SCA_META).then(r => r.ok ? r.json() : Promise.reject(new Error('meta ' + r.status)))
   ]);
   const val = i => results[i].status === 'fulfilled' ? results[i].value : null;
   const tot = val(0), boro = val(1), type = val(2), top = val(3), mtaAg = val(4), mtaPlans = val(5), meta = val(6);

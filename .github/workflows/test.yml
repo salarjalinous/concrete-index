@@ -56,6 +56,10 @@ jobs:
 
   health:
     if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,7 +71,11 @@ jobs:
       - name: Health check, data APIs answered from data/
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: node tools/health.mjs --mock
+        run: |
+          PAGES=$(grep -o '<loc>[^<]*' sitemap.xml | sed 's#<loc>https://[^/]*##' | awk 'NR % 4 == ${{ matrix.part }}' | paste -sd, -)
+          echo "Pages: $PAGES"
+          test -n "$PAGES"
+          node tools/health.mjs --mock --pages "$PAGES"
 
   # Renders the target branch and this one from the same data and fails if a
   # published figure moved without an entry in tools/figure-changes.json.

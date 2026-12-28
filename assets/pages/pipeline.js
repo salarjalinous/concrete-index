@@ -23,9 +23,7 @@ function phaseRank(b){
 }
 
 async function getJSON(params){
-  const res = await fetch(API + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(API, params);
 }
 
 async function fetchPlan(){
@@ -41,7 +39,11 @@ async function fetchPlan(){
     '$limit': '20000'
   });
   state.rows = dedupe(rows.map(normalize).filter(r => r.bucket !== 'excluded'));
-  if(state.priorPeriod){
+  const h = await ci.planHistory().catch(() => null);
+  const prev = h && h.latest.period === state.period && h.periods.find(p => p.period === state.priorPeriod);
+  if(prev){
+    state.priorTotal = prev.committed.total;
+  } else if(state.priorPeriod){
     const prior = await getJSON({
       '$select':'fms_id,managing_agency,fms_project_name,current_phase,total_budget,spend_to_date',
       '$where': `reporting_period='${state.priorPeriod}'`,

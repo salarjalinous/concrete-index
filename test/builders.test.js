@@ -268,3 +268,79 @@ test('B7. awards.json re-sorted from :id order is byte-identical to the archived
   for(const r of rows) delete r[':id'];
   assert.equal(socrataStyle(rows), raw);
 });
+
+/* ---------- pages reading the nightly plan and contract files ---------- */
+test('C1. Funnel reads the same state from plan-history as from the live rows', async () => {
+  const src = H.readPage('funnel/index.html');
+  const names = ['normPhase', 'phaseRank', 'collapseSnapshot', 'shortPeriod', 'periodLabel', 'fetchPlan', 'planFromHistory', 'loadPlan'];
+  const code = [pageConsts(src, ['PLAN_API', 'SNAPSHOTS', 'PHASE_MAP', 'EXCLUDED', 'PHASE_ORDER', 'MONTHS']),
+    ...names.map(f => H.extractFunction(src, f)), 'var __run = loadPlan;'].join('\n');
+  const history = PH.build(Object.keys(SNAP).map(period => ({ period, rows: SNAP[period] })));
+  const run = async planHistory => {
+    const state = { periods: [], snap: {}, spendPeriods: [], pipeline: { total: 0, byAgency: new Map() } };
+    await H.sandbox(code, { globals: { state, getJSON: planStub(), ci: { planHistory } } }).__run();
+    const map = m => Object.fromEntries([...m].sort());
+    return JSON.parse(JSON.stringify({ periods: state.periods, total: state.pipeline.total, by: map(state.pipeline.byAgency),
+      spend: state.spendPeriods.map(s => [s.label, s.total, map(s.byAgency)]) }));
+  };
+  const live = await run(async () => { throw new Error('stale'); });
+  assert.ok(live.total > 0);
+  assert.deepEqual(await run(async () => history), live);
+});
+
+test('C2. plan-history is refused when stale or behind the live plan, and stands when only the live check fails', async () => {
+  require('../assets/ci.js');
+  const real = globalThis.fetch;
+  const ask = async (age, live) => {
+    delete require.cache[require.resolve('../assets/ci.js')]; require('../assets/ci.js'); // clears the per-page memo
+    const doc = { meta: { generated_at: new Date(Date.now() - age * 36e5).toISOString(), stale_after_hours: 48 }, latest: { period: '202609' } };
+    globalThis.fetch = async u => {
+      if(String(u).startsWith('/data/')) return { ok: true, status: 200, json: async () => doc };
+      if(live === null) throw new Error('down');
+      return { ok: true, status: 200, json: async () => [{ reporting_period: live }] };
+    };
+    return globalThis.ci.planHistory().then(() => 'used', e => e.message);
+  };
+  try {
+    assert.equal(await ask(1, '202609'), 'used');
+    assert.match(await ask(1, '202701'), /behind/);
+    assert.match(await ask(49, '202609'), /stale/);
+    assert.equal(await ask(1, null), 'used');
+  } finally { globalThis.fetch = real; }
+});
+
+test('C3. ci.fetch retries once on a network error, 429, or 5xx, and not on a 404', async () => {
+  require('../assets/ci.js');
+  const real = globalThis.fetch;
+  const run = async first => {
+    let n = 0;
+    globalThis.fetch = async () => { if(n++ === 0){ if(first === 0) throw new Error('net'); return { status: first }; } return { status: 200 }; };
+    return [(await globalThis.ci.fetch('/x')).status, n];
+  };
+  try {
+    for(const s of [0, 429, 503]) assert.deepEqual(await run(s), [200, 2], String(s));
+    assert.deepEqual(await run(404), [404, 1]);
+  } finally { globalThis.fetch = real; }
+});
+
+test('C4. ci.contractIndex and ci.contractCurve return the source contracts', async () => {
+  require('../assets/ci.js');
+  const src = data('contract-search.json'), real = globalThis.fetch;
+  const idx = CS.buildIndex(src.contracts, src.meta, new Date()), shards = CS.buildShards(src.contracts);
+  globalThis.fetch = async u => ({ ok: true, status: 200, json: async () => /contract-index/.test(u) ? idx : shards[u.slice(-7, -5)] });
+  try {
+    const got = await globalThis.ci.contractIndex();
+    assert.equal(got.meta.generated, src.meta.generated);
+    assert.equal(got.meta.generated_at, undefined, 'staleness is judged on the Checkbook pull');
+    assert.deepEqual(got.contracts, C.decodeIndex(idx));
+    for(const c of src.contracts.filter(c => (c.monthly_cumulative || []).length).slice(0, 80))
+      assert.deepEqual(await globalThis.ci.contractCurve(c.contract_id), c.monthly_cumulative);
+  } finally { globalThis.fetch = real; }
+});
+
+test('C5. a payment median needs eight contracts that reached the mark', () => {
+  const mk = (n, reached) => Array.from({ length: n }, (_, i) => ({ agency: 'X', payments_swept: true, first_payment_lag_days: 10, days_to_50pct_paid: i < reached ? 100 : null }));
+  assert.deepEqual(C.agencyVelocity(mk(9, 7)), [{ agency: 'X', n: 9, medLag: 10, med50: null, n50: 7 }]);
+  assert.equal(C.agencyVelocity(mk(9, 8))[0].med50, 100);
+  assert.equal(C.med50ByName(mk(9, 7)).get('X'), null);
+});

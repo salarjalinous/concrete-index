@@ -25,13 +25,11 @@ let charts = {};
 function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
 
 async function getJSON(params){
-  const res = await fetch(API + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(API, params);
 }
 // data.ny.gov fetch (same Socrata app token works on both portals).
 async function getNY(ds, params){
-  const res = await fetch(NY_API + '/' + ds + '.json?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
+  const res = await ci.fetch(NY_API + '/' + ds + '.json?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
   if(!res.ok) throw new Error('NY ' + res.status);
   return res.json();
 }
@@ -196,7 +194,7 @@ const alias = {
 
 async function loadAliases(){
   try{
-    const res = await fetch('/data/vendor-aliases.json');
+    const res = await ci.fetch('/data/vendor-aliases.json', { cache: 'no-cache' });
     if(!res.ok) throw new Error('aliases ' + res.status);
     const raw = await res.json();
     raw.forEach(g => {
@@ -219,7 +217,7 @@ async function loadAliases(){
 const checkbook = { loaded: false, meta: null, vendors: {} };
 async function loadCheckbook(){
   try{
-    const res = await fetch('/data/checkbook-vendors.json');
+    const res = await ci.fetch('/data/checkbook-vendors.json', { cache: 'no-cache' });
     if(!res.ok) throw new Error('checkbook ' + res.status);
     const d = await res.json();
     checkbook.meta = d.meta || null;

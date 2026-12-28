@@ -145,7 +145,7 @@
   }
 
   function getJSON(u) {
-    return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+    return ci.getJSON(u);
   }
 
   function valid(doc) {

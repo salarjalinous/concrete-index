@@ -116,7 +116,7 @@ async function fetchSolicitations(){
     '$order':'due_date',
     '$limit':'2000'
   });
-  const res = await fetch(`${API}?${params}`, { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
+  const res = await ci.fetch(`${API}?${params}`, { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
   if(!res.ok) throw new Error('API '+res.status);
   const raw = await res.json();
   const seen = new Set();

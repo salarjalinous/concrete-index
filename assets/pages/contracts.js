@@ -166,7 +166,7 @@ function rowHtml(c){
 
 function detailHtml(c){
   var d = denom(c);
-  var hasCurve = Array.isArray(c.monthly_cumulative) && c.monthly_cumulative.length > 0;
+  var hasCurve = c.has_curve || (Array.isArray(c.monthly_cumulative) && c.monthly_cumulative.length > 0);
   var velRows =
     '<dt>First-payment lag</dt><dd' + (c.first_payment_lag_days === null ? ' class="en"' : '') + '>' + fmtDays(c.first_payment_lag_days) + '</dd>' +
     '<dt>Days to 50% paid</dt><dd' + (c.days_to_50pct_paid === null ? ' class="en"' : '') + '>' + fmtDays(c.days_to_50pct_paid) + '</dd>' +
@@ -246,6 +246,19 @@ function drawDetailChart(c){
   });
 }
 
+/* The index file leaves the payment curve out; it is fetched when a row opens. */
+function loadCurve(c){
+  if(Array.isArray(c.monthly_cumulative)){ if(c.monthly_cumulative.length) drawDetailChart(c); return; }
+  if(!c.has_curve) return;
+  ci.contractCurve(c.contract_id).then(function(curve){
+    c.monthly_cumulative = curve;
+    if(state.openId === c.contract_id && curve.length) drawDetailChart(c);
+  }).catch(function(){
+    var box = document.querySelector('tr.detail .detail-chart');
+    if(state.openId === c.contract_id && box) box.innerHTML = '<div class="dc-head">Cumulative spend</div><div class="detail-none">The payment curve did not load. Close this row and open it again to retry.</div>';
+  });
+}
+
 function render(){
   var opts = {
     q: document.getElementById('q').value,
@@ -286,7 +299,7 @@ function render(){
   // (re)draw an open detail chart after the DOM is in place
   if(state.openId){
     var openC = capped.filter(function(c){ return c.contract_id === state.openId; })[0];
-    if(openC && Array.isArray(openC.monthly_cumulative) && openC.monthly_cumulative.length) drawDetailChart(openC);
+    if(openC) loadCurve(openC);
     var openTr = tbody.querySelector('tr.crow[data-id="' + cssEscape(state.openId) + '"]');
     if(openTr){ openTr.classList.add('open'); openTr.setAttribute('aria-expanded', 'true'); }
   }
@@ -404,7 +417,7 @@ function init(payload){
 
 /* ================= load (live, fall back to sample on a local checkout only) ================= */
 function loadJSON(url){
-  return fetch(url, { cache: 'no-store' }).then(function(res){
+  return ci.fetch(url, { cache: 'no-cache' }).then(function(res){
     if(!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
   });
@@ -417,7 +430,8 @@ function isLocalCheckout(){
   return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '';
 }
 function boot(){
-  loadJSON(LIVE_URL)
+  ci.contractIndex()
+    .catch(function(){ return loadJSON(LIVE_URL); })
     .catch(function(){ return loadJSON(SAMPLE_URL); })
     .then(function(payload){
       if(payload && payload.meta && payload.meta.fixture){
