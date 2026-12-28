@@ -48,5 +48,8 @@
   {"page":"agencies-dot","figure":"#payvel-cap","why":"plain caption; the table lists each agency"},
   {"page":"regional","figure":"#asof","why":"The header line keeps the snapshot date; the project count it repeated stays in the headline figures."},
   {"page":"regional","figure":"#asof-chart-sca-boro","why":"The snapshot date is stated once, in the page header."},
-  {"page":"regional","figure":"chart chart-mta-plans","why":"Plan labels shortened to 2005–09; the values are unchanged."}
+  {"page":"regional","figure":"chart chart-mta-plans","why":"Plan labels shortened to 2005–09; the values are unchanged."},
+  {"page":"briefing","figure":"#asof","why":"Same dates, set as one sentence."},
+  {"page":"briefing","figure":"kpi: awarded, ttm · new work","why":"Relabeled \"New work awarded, past year\"; same value."},
+  {"page":"briefing","figure":"kpi: new work vs prior year","why":"Relabeled \"Change from prior year\"; same value."}
 ]
