@@ -321,7 +321,7 @@ async function runSearch(q, firm){
     rows = await getJSON({
       '$select':'start_date,agency_name,category_description,selection_method_description,short_title,vendor_name,contract_amount,pin',
       '$where':where,
-      '$order':'start_date DESC','$limit':'5000'
+      '$order':'start_date DESC,request_id','$limit':'5000'
     });
   }catch(e){ rows = []; failed = true; }
 
