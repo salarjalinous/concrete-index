@@ -51,5 +51,16 @@
   {"page":"regional","figure":"chart chart-mta-plans","why":"Plan labels shortened to 2005–09; the values are unchanged."},
   {"page":"briefing","figure":"#asof","why":"Same dates, set as one sentence."},
   {"page":"briefing","figure":"kpi: awarded, ttm · new work","why":"Relabeled \"New work awarded, past year\"; same value."},
-  {"page":"briefing","figure":"kpi: new work vs prior year","why":"Relabeled \"Change from prior year\"; same value."}
+  {"page":"briefing","figure":"kpi: new work vs prior year","why":"Relabeled \"Change from prior year\"; same value."},
+  {"page":"analysis","figure":"#asof","why":"Same dates, set as one sentence."},
+  {"page":"analysis","figure":"#how-its-calculated","why":"Folded into the note behind \"How this is measured\"; the wording is unchanged."},
+  {"page":"analysis","figure":"#scurve-method","why":"Folded into the note behind \"How this is measured\"; the wording is unchanged."},
+  {"page":"analysis","figure":"#schedpace-method","why":"Folded into the note behind \"How this is measured\"; the wording is unchanged."},
+  {"page":"analysis","figure":"#adj-cap","why":"Repeated the materials and labor figures shown directly below it."},
+  {"page":"analysis","figure":"#cost-reading","why":"Shorter reading; each figure it keeps is unchanged."},
+  {"page":"analysis","figure":"#cost-sub","why":"Shorter reading; each figure it keeps is unchanged."},
+  {"page":"analysis","figure":"#adj-reading","why":"Same three figures; the sentence now names the 2019 cost level."},
+  {"page":"analysis","figure":"#conv-reading","why":"Shorter reading; each figure it keeps is unchanged."},
+  {"page":"analysis","figure":"#esc-sub","why":"The 30-project minimum moved into the method note."},
+  {"page":"analysis","figure":"#schedpace-cap","why":"The agency count is stated in the reading."}
 ]

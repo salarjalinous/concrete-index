@@ -331,7 +331,7 @@ function fmtYM(m){ return ci.fmt(m, 'ym-short'); }
 function fmtPeriodLong(p){ return ci.fmt(p, 'period-long'); }
 
 /* ================= rendering ================= */
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', COLOR_C = '#276b45', GRID = '#e6ddd5';
+const COLOR = '#243b53', COLOR_PICK = '#a8462c', COLOR_2 = '#8c7f75', GRID = '#e6ddd5';
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
 Chart.defaults.font.size = 12;
 Chart.defaults.color = '#6b5e56';
@@ -341,8 +341,8 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   titleFont:{family:"'Public Sans',sans-serif",weight:'600',size:12}, bodyFont:{family:"'IBM Plex Mono',monospace",size:12},
   caretSize:5
 });
-const charts = {};
-function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const { draw, ANIM } = ci.live;
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
 
 function renderKpis(){
   // Award-sourced KPIs (the index and its year-on-year change).
@@ -372,15 +372,13 @@ function renderKpis(){
 
 function renderIndexChart(){
   const { months, values } = D.idx;
-  destroy('idx');
-  charts.idx = new Chart(document.getElementById('chart-idx'), {
+  draw('chart-idx', {
     type:'line',
     data:{ labels: months.map(fmtYM), datasets:[{
-      data: values, borderColor: COLOR_A, borderWidth: 2.2, pointRadius: 0,
-      fill: {target:'origin'}, backgroundColor: 'rgba(174,78,52,0.07)', tension: .25
+      data: values, borderColor: COLOR, borderWidth: 2.2, pointRadius: 0, tension: .25
     }]},
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false},
         tooltip:{callbacks:{label:(c)=>'Index: '+c.parsed.y.toFixed(1)}} },
       scales:{
@@ -393,14 +391,12 @@ function renderIndexChart(){
   const last = v[v.length-1];
   const peak = v.reduce((a,x,i)=> x>v[a]?i:a, 0);
   document.getElementById('idx-reading').innerHTML =
-    `<strong>Reading:</strong> the index stands at <strong>${last.toFixed(1)}</strong>, ` +
+    `The index stands at <strong>${last.toFixed(1)}</strong>, ` +
     (last<90 ? 'below its 2019 baseline' : last>110 ? 'above its 2019 baseline' : 'near its 2019 baseline') +
-    `. The series peaked at <strong>${v[peak].toFixed(1)}</strong> in ${fmtYM(m[peak])}. ` +
-    `Because megaprojects and renewals are excluded, this line tracks the breadth-and-volume cycle of new work reaching the market, not one-off awards.`;
+    `. The series peaked at <strong>${v[peak].toFixed(1)}</strong> in ${fmtYM(m[peak])}.`;
 }
 
 /* ================= cost-adjusted rendering ================= */
-const COLOR_MAT = '#a8462c', COLOR_LAB = '#243b53';
 function fmtSignedPct(v){ return ci.fmt(v, 'pct-signed'); }
 
 function renderAdjKpis(){
@@ -410,30 +406,27 @@ function renderAdjKpis(){
   const gap = lastNom - lastAdj;
   document.getElementById('kpi-adj').textContent = lastAdj.toFixed(1);
   document.getElementById('kpi-adj-note').textContent = fmtYM(a.months[a.months.length-1]) + ' · 2019 = 100';
-  document.getElementById('kpi-gap').innerHTML = `<span class="down">−${gap.toFixed(1)}</span>`;
+  document.getElementById('kpi-gap').textContent = `−${gap.toFixed(1)}`;
   document.getElementById('kpi-gap-note').textContent = 'index points below the nominal ' + lastNom.toFixed(1);
   if(a.matCum != null){
-    document.getElementById('kpi-mat').innerHTML = `<span class="${a.matCum>=0?'up':'down'}">${fmtSignedPct(a.matCum)}</span>`;
+    document.getElementById('kpi-mat').textContent = fmtSignedPct(a.matCum);
   }
   if(a.labCum != null){
-    document.getElementById('kpi-lab').innerHTML = `<span class="${a.labCum>=0?'up':'down'}">${fmtSignedPct(a.labCum)}</span>`;
+    document.getElementById('kpi-lab').textContent = fmtSignedPct(a.labCum);
   }
-  document.getElementById('adj-cap').textContent =
-    'MATERIALS +' + Math.round(a.matCum) + '% · LABOR +' + Math.round(a.labCum) + '% SINCE 2019';
 }
 
 function renderCostChart(){
   const ser = D.cost.series;
   const labels = ser.map(s=>fmtYM(s.month));
-  destroy('cost');
-  charts.cost = new Chart(document.getElementById('chart-cost'), {
+  draw('chart-cost', {
     type:'line',
     data:{ labels, datasets:[
-      { label:'Materials (national)', data: ser.map(s=>s.materials), borderColor: COLOR_MAT, borderWidth: 2, pointRadius: 0, tension:.25 },
-      { label:'Labor (NY State)', data: ser.map(s=>s.labor), borderColor: COLOR_LAB, borderWidth: 2, pointRadius: 0, tension:.25 }
+      { label:'Materials (national)', data: ser.map(s=>s.materials), borderColor: COLOR, borderWidth: 2, pointRadius: 0, tension:.25 },
+      { label:'Labor (NY State)', data: ser.map(s=>s.labor), borderColor: COLOR_2, borderWidth: 2, pointRadius: 0, tension:.25 }
     ]},
     options:{
-      responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      responsive:true, maintainAspectRatio:false, animation:ANIM, interaction:{mode:'index',intersect:false},
       plugins:{
         legend:{display:true, position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,font:{family:"'Public Sans',sans-serif",size:12},color:'#201611'}},
         tooltip:{callbacks:{label:(c)=> c.dataset.label + ': ' + c.parsed.y.toFixed(0)}}
@@ -446,25 +439,22 @@ function renderCostChart(){
   });
   const latest = ser[ser.length-1];
   const matCum = latest.materials - 100, labCum = latest.labor - 100;
-  document.getElementById('cost-reading').innerHTML =
-    `<strong>Reading:</strong> since 2019, national construction materials prices are up <strong>${fmtSignedPct(matCum)}</strong> and New York State construction wages <strong>${fmtSignedPct(labCum)}</strong>. ` +
-    `Materials ran first and hardest through the 2021 to 2022 spike, then plateaued; labor has climbed more steadily and is still rising. The 60/40 blend of the two sets the deflator that discounts every award.`;
+  setRead('cost-reading', `Since 2019, national materials prices are up <strong>${fmtSignedPct(matCum)}</strong> and New York State construction wages <strong>${fmtSignedPct(labCum)}</strong>.`);
 }
 
 function renderAdjChart(){
   const a = D.adj;
   const labels = a.months.map(fmtYM);
-  destroy('adj');
-  charts.adj = new Chart(document.getElementById('chart-adj'), {
+  draw('chart-adj', {
     type:'line',
     data:{ labels, datasets:[
       // adjusted drawn first as the lower bound; nominal fills down to it to shade the wedge
-      { label:'Cost-adjusted', data: a.adjusted, borderColor: COLOR_MAT, borderWidth: 2.2, pointRadius: 0, tension:.25, fill:false, order:1 },
-      { label:'Nominal', data: a.nominal, borderColor: COLOR_LAB, borderWidth: 2, pointRadius: 0, tension:.25,
+      { label:'Cost-adjusted', data: a.adjusted, borderColor: COLOR_PICK, borderWidth: 2.2, pointRadius: 0, tension:.25, fill:false, order:1 },
+      { label:'Nominal', data: a.nominal, borderColor: COLOR, borderWidth: 2, pointRadius: 0, tension:.25,
         fill:'-1', backgroundColor:'rgba(174,78,52,0.10)', order:2 }
     ]},
     options:{
-      responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      responsive:true, maintainAspectRatio:false, animation:ANIM, interaction:{mode:'index',intersect:false},
       plugins:{
         legend:{display:true, position:'top', align:'end', labels:{boxWidth:9,boxHeight:9,font:{family:"'Public Sans',sans-serif",size:12},color:'#201611'}},
         tooltip:{callbacks:{label:(c)=> c.dataset.label + ': ' + c.parsed.y.toFixed(1)}}
@@ -478,20 +468,17 @@ function renderAdjChart(){
   const lastAdj = a.adjusted[a.adjusted.length-1];
   const lastNom = a.nominal[a.nominal.length-1];
   const gap = lastNom - lastAdj;
-  document.getElementById('adj-reading').innerHTML =
-    `<strong>Reading:</strong> the nominal index reads <strong>${lastNom.toFixed(1)}</strong>, but once each award is discounted by the construction-cost level of the month it was let, the adjusted index sits at <strong>${lastAdj.toFixed(1)}</strong>, a gap of <strong>${gap.toFixed(1)}</strong> points. ` +
-    `That gap is the share of the headline that is price, not work. The two lines tracked together through 2019, then split as costs climbed: the City is buying less real construction than the nominal dollars suggest.`;
+  setRead('adj-reading', `The index reads <strong>${lastNom.toFixed(1)}</strong> in nominal dollars and <strong>${lastAdj.toFixed(1)}</strong> at 2019 cost. The gap of <strong>${gap.toFixed(1)}</strong> points is price, not work.`);
 }
 
 function renderSeasonality(){
-  destroy('season');
-  charts.season = new Chart(document.getElementById('chart-season'), {
+  draw('chart-season', {
     type:'bar',
     data:{ labels: MONTH_SHORT, datasets:[{
-      data: D.season, backgroundColor: D.season.map(s=> s===Math.max(...D.season) ? COLOR_A : COLOR_B), borderRadius:1
+      data: D.season, backgroundColor: D.season.map(s=> s===Math.max(...D.season) ? COLOR_PICK : COLOR), borderRadius:1
     }]},
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false},
         tooltip:{callbacks:{label:(c)=> c.parsed.y.toFixed(2)+'× an average month'}} },
       scales:{
@@ -502,13 +489,12 @@ function renderSeasonality(){
   });
   const hi = D.season.indexOf(Math.max(...D.season));
   const lo = D.season.indexOf(Math.min(...D.season));
-  document.getElementById('season-reading').innerHTML =
-    `<strong>Reading:</strong> ${MONTH_NAMES[hi]} is the City's heaviest awarding month (${D.season[hi].toFixed(2)}× average) and ${MONTH_NAMES[lo]} the lightest (${D.season[lo].toFixed(2)}×). The fiscal-year rhythm matters: a slow ${MONTH_NAMES[lo]} isn't a slowdown, and a strong ${MONTH_NAMES[hi]} isn't a boom.`;
+  setRead('season-reading', `${MONTH_NAMES[hi]} is the City's heaviest awarding month (${D.season[hi].toFixed(2)}× average) and ${MONTH_NAMES[lo]} the lightest (${D.season[lo].toFixed(2)}×).`);
 }
 
 function renderConversion(){
   document.getElementById('conv-sub').textContent =
-    `Phase advancement across the last two plan-to-plan transitions (${fmtPeriodLong(D.periods[1])} → ${fmtPeriodLong(D.periods[3])})`;
+    `${fmtPeriodLong(D.periods[1])} to ${fmtPeriodLong(D.periods[3])}`;
   const tb = document.querySelector('#tbl-conv tbody');
   tb.innerHTML = ['Pending','Pre-Design','Design','Procurement'].map(ph=>{
     const s = D.conv[ph];
@@ -519,38 +505,35 @@ function renderConversion(){
   }).join('');
   const p = D.conv['Procurement'];
   const rate = p.n ? p.adv/p.n : 0;
-  document.getElementById('conv-reading').innerHTML =
-    `<strong>Reading:</strong> ${fmtPct(rate)} of procurement-phase projects reach construction within ~4 months, the fastest gate in the sequence. Applied to the <strong>${fmtMoney(D.procUnspent)}</strong> currently sitting in procurement, that is the nearest-term supply of new awards.`;
+  setRead('conv-reading', `${fmtPct(rate)} of projects in procurement move on to construction within about four months. <strong>${fmtMoney(D.procUnspent)}</strong> is waiting there now.`);
 }
 
 function renderEscalation(){
   document.getElementById('esc-sub').textContent =
-    `Median total-budget growth for projects tracked from ${fmtPeriodLong(D.periods[0])} to ${fmtPeriodLong(D.periods[3])}, agencies with 30+ matched projects`;
-  destroy('esc');
-  charts.esc = new Chart(document.getElementById('chart-esc'), {
+    `Median, ${fmtPeriodLong(D.periods[0])} to ${fmtPeriodLong(D.periods[3])}`;
+  draw('chart-esc', {
     type:'bar',
     data:{ labels: D.esc.agRows.map(r=>agencyLabel(r[0])), datasets:[{
-      data: D.esc.agRows.map(r=>r[1]*100), backgroundColor: COLOR_A, borderRadius:1, barThickness:18
+      data: D.esc.agRows.map(r=>r[1]*100), backgroundColor: COLOR, borderRadius:1, barThickness:18
     }]},
     options:{
-      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false},
         tooltip:{callbacks:{label:(c)=> '+'+c.parsed.x.toFixed(1)+'% median · '+fmtInt(D.esc.agRows[c.dataIndex][2])+' projects'}} },
       scales:{
         x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>'+'+v+'%', maxTicksLimit:6}},
-        y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:12.5}}}
+        y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:12.5}, callback:ci.wrapTick}}
       }
     }
   });
-  document.getElementById('esc-reading').innerHTML =
-    `<strong>Reading:</strong> across <strong>${fmtInt(D.esc.n)}</strong> projects tracked over the span, the median budget grew <strong>+${fmtPct(D.esc.median)}</strong> and ${fmtPct(D.esc.grewShare)} of projects grew more than 5%. In aggregate the City added <strong>${fmtMoney(Math.abs(D.esc.added))}</strong> ${D.esc.added>=0?'to':'(net reduction) from'} the budgets of already-planned projects, demand growth that never appears as a new project announcement.`;
+  setRead('esc-reading', `Across <strong>${fmtInt(D.esc.n)}</strong> tracked projects the median budget grew <strong>+${fmtPct(D.esc.median)}</strong>, and ${fmtPct(D.esc.grewShare)} grew more than 5%. In total the City ${D.esc.added>=0?'added':'removed'} <strong>${fmtMoney(Math.abs(D.esc.added))}</strong> ${D.esc.added>=0?'to':'from'} work already in the plan.`);
 }
 
 // As-of from the data: the last month the cost series carries.
 function costThrough(){
   const ser = D.costOk && D.cost && Array.isArray(D.cost.series) ? D.cost.series : [];
   const last = ser.length ? ser[ser.length - 1].month : null;
-  return last ? ' · cost series through ' + ci.fmt(last, 'ym-short') : '';
+  return last ? ', cost series through ' + ci.fmt(last, 'ym-short') : '';
 }
 function unavailNote(host){
   return `<div class="unavail"><span>This dataset (${host}) is temporarily unavailable. The rest of the page reflects what loaded.</span><button type="button" class="ci-btn" data-action="reload">Retry</button></div>`;
@@ -576,9 +559,10 @@ function unavailNote(host){
     return;
   }
 
-  const planSpan = D.planOk ? `capital plan snapshots ${fmtPeriodLong(D.periods[0])} → ${fmtPeriodLong(D.periods[3])}` : 'capital plan temporarily unavailable';
+  const planSpan = D.planOk ? `plan snapshots ${fmtPeriodLong(D.periods[0])} to ${fmtPeriodLong(D.periods[3])}` : 'capital plan temporarily unavailable';
   document.getElementById('asof').innerHTML =
-    `Award history since 2003 · ${planSpan}` + costThrough();
+    'Sources: <a href="/sources/">City Record, capital plan, BLS and Checkbook NYC</a>. ' +
+    `Awards since 2003, ${planSpan}` + costThrough() + '.';
   document.getElementById('loader').style.display='none';
   document.getElementById('app').style.display='block';
 
@@ -615,6 +599,7 @@ function unavailNote(host){
     (function tryJump(){
       if(userScrolled) return;
       var t=document.getElementById(hashId);
+      if(t && t.tagName==='DETAILS') t.open=true;
       if(t && t.offsetParent!==null){
         var de=document.documentElement, prev=de.style.scrollBehavior;
         de.style.scrollBehavior='auto';
@@ -640,9 +625,7 @@ function unavailNote(host){
   var MIN_AGENCY_N = 8;          // min dated contracts for an agency to be shown
   var SCURVE_HORIZON = 60;       // x-axis cap, months since registration
   var SCURVE_OVERLAY_AGENCIES = 3;
-  var PC_A = '#a8462c', PC_B = '#243b53', PC_C = '#2f5d8f', PC_GRID = '#e6ddd5';
-  var pcCharts = {};
-  function pcDestroy(k){ if(pcCharts[k]){ pcCharts[k].destroy(); delete pcCharts[k]; } }
+  var PC_A = '#243b53', PC_GRID = '#e6ddd5';
   function escp(s){ var d = document.createElement('div'); d.textContent = String(s == null ? '' : s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
 
   /* ----- pure aggregations (mirror site/test/payment-tiles.test.js) ----- */
@@ -750,7 +733,7 @@ function unavailNote(host){
     var maxX = bundle.citywide.reduce(function(a,p){ return Math.max(a, p.x); },
       bundle.overlays.reduce(function(a,o){ return o.points.reduce(function(b,p){ return Math.max(b,p.x); }, a); }, 0));
     var xCap = Math.min(SCURVE_HORIZON, Math.max(12, maxX));
-    var overlayColors = [PC_B, PC_C, '#776b5e'];
+    var overlays = [['#776b5e', [6, 3]], ['#2f5d8f', [2, 3]], ['#8c7f75', [8, 3, 2, 3]]];
     var datasets = [{
       label: 'Citywide average', data: bundle.citywide.map(function(p){ return { x: p.x, y: p.y }; }),
       borderColor: PC_A, borderWidth: 2.4, pointRadius: 0, tension: 0.25, fill: false, order: 1
@@ -759,12 +742,11 @@ function unavailNote(host){
       datasets.push({
         label: shortAgency(o.agency) + ' (n ' + o.n + ')',
         data: o.points.map(function(p){ return { x: p.x, y: p.y }; }),
-        borderColor: overlayColors[i % overlayColors.length], borderWidth: 1.6,
-        pointRadius: 0, tension: 0.25, fill: false, borderDash: [4, 3], order: 2 + i
+        borderColor: overlays[i % overlays.length][0], borderWidth: 1.6,
+        pointRadius: 0, tension: 0.25, fill: false, borderDash: overlays[i % overlays.length][1], order: 2 + i
       });
     });
-    pcDestroy('scurve');
-    pcCharts.scurve = new Chart(document.getElementById('chart-scurve'), {
+    draw('chart-scurve', {
       type: 'line',
       data: { datasets: datasets },
       options: {
@@ -785,14 +767,14 @@ function unavailNote(host){
       }
     });
     var cap = document.getElementById('scurve-cap');
-    if(cap) cap.textContent = 'DATED SET · ' + bundle.sweptTotal + ' CONTRACTS';
+    if(cap) cap.textContent = bundle.sweptTotal + ' contracts';
     var last = bundle.citywide[bundle.citywide.length - 1];
     var reach50 = bundle.citywide.find(function(p){ return p.y >= 50; });
     var rd = document.getElementById('scurve-reading');
-    if(rd) rd.innerHTML = '<strong>Reading:</strong> across the dated set, the average contract crosses '
+    if(rd) rd.innerHTML = 'The average contract crosses '
       + (reach50 ? '<strong>50% paid</strong> around month <strong>' + reach50.x + '</strong>' : 'its midpoint late in the window')
       + ', and by month <strong>' + last.x + '</strong> stands near <strong>' + last.y.toFixed(0)
-      + '%</strong> of value paid. Because the contract set behind each month changes as work enters and finishes, the line reads the population, not any one contract; the overlays show where the busiest agencies pay faster or slower than that average.';
+      + '%</strong> of value paid.';
   }
 
   /* ----- render: schedule-pace scatter ----- */
@@ -801,7 +783,6 @@ function unavailNote(host){
     var rows = scatterAgencyMeans(cs);
     var unavail = document.getElementById('schedpace-unavail');
     if(!rows.length){
-      pcDestroy('schedpace');
       var box = document.querySelector('#schedpace .chart-box'); if(box) box.style.display = 'none';
       var rd0 = document.getElementById('schedpace-reading'); if(rd0) rd0.style.display = 'none';
       if(unavail) unavail.innerHTML = '<div class="unavail">No agency has at least ' + MIN_AGENCY_N
@@ -809,7 +790,6 @@ function unavailNote(host){
       return;
     }
     var pts = rows.map(function(r){ return { x: r.schedElapsed, y: r.paidPct, agency: shortAgency(r.agency), n: r.n }; });
-    pcDestroy('schedpace');
     var diagonalLine = {
       id: 'diag',
       beforeDatasetsDraw: function(chart){
@@ -825,13 +805,26 @@ function unavailNote(host){
       id: 'plabels',
       afterDatasetsDraw: function(chart){
         var ctx = chart.ctx, meta = chart.getDatasetMeta(0);
+        var area = chart.chartArea, taken = meta.data.map(function(el){ return [el.x - 6, el.y - 6, el.x + 6, el.y + 6]; });
         ctx.save(); ctx.fillStyle = '#201611';
-        ctx.font = "10px 'IBM Plex Mono', monospace"; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        meta.data.forEach(function(el, i){ if(el) ctx.fillText(pts[i].agency, el.x + 7, el.y); });
+        ctx.font = "12px 'Public Sans', sans-serif"; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        // Each name goes to the first free side of its point. One with no room
+        // is left to the tooltip and the table.
+        meta.data.forEach(function(el, i){
+          if(!el) return;
+          var w = ctx.measureText(pts[i].agency).width;
+          var spots = [[9, 0], [-9 - w, 0], [-w / 2, -15], [-w / 2, 15], [9, -13], [9, 13], [-9 - w, -13], [-9 - w, 13]];
+          for(var s = 0; s < spots.length; s++){
+            var x = el.x + spots[s][0], y = el.y + spots[s][1], b = [x, y - 7, x + w, y + 7];
+            if(b[0] < area.left || b[2] > area.right || b[1] < area.top || b[3] > area.bottom) continue;
+            if(taken.some(function(t, k){ return k !== i && b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]; })) continue;
+            taken.push(b); ctx.fillText(pts[i].agency, x, y); break;
+          }
+        });
         ctx.restore();
       }
     };
-    pcCharts.schedpace = new Chart(document.getElementById('chart-schedpace'), {
+    draw('chart-schedpace', {
       type: 'scatter',
       data: { datasets: [{ label: 'Agency mean', data: pts, backgroundColor: PC_A,
         borderColor: PC_A, pointRadius: 5, pointHoverRadius: 7 }] },
@@ -860,27 +853,13 @@ function unavailNote(host){
       plugins: [diagonalLine, labelPoints]
     });
     var ahead = rows.filter(function(r){ return r.paidPct > r.schedElapsed; }).length;
-    var behind = rows.length - ahead;
     var cap = document.getElementById('schedpace-cap');
-    // The dated set can hold a single agency, so every noun and verb in the
-    // generated sentence agrees with the live count rather than assuming plural.
-    if(cap) cap.textContent = 'DATED SET · ' + rows.length + ' AGENC' + (rows.length === 1 ? 'Y' : 'IES');
-    var body;
-    if(ahead === 0){
-      body = (rows.length === 1 ? 'it sits' : 'all of them sit')
-        + ' below the pay-keeping-pace diagonal, paying behind where the planned calendar would put '
-        + (rows.length === 1 ? 'it' : 'them');
-    } else {
-      body = '<strong>' + ahead + '</strong> sit' + (ahead === 1 ? 's' : '')
-        + ' above the pay-keeping-pace diagonal, paying ahead of where the planned calendar would put '
-        + (ahead === 1 ? 'it' : 'them')
-        + (behind === 0 ? '; none sit below'
-          : (behind === 1 ? '; the other one sits below' : '; the rest sit below'));
-    }
+    if(cap) cap.textContent = 'Average by agency';
     var rd = document.getElementById('schedpace-reading');
-    if(rd) rd.innerHTML = '<strong>Reading:</strong> of the <strong>' + rows.length
-      + '</strong> agenc' + (rows.length === 1 ? 'y' : 'ies') + ' with enough dated contracts, ' + body
-      + '. The end date is the planned end, not actual completion, so a point below the line can mean contracts running long rather than an agency holding back payment. Read the pattern, not any single point.';
+    // The set can hold a single agency, so the verb follows the live count.
+    if(rd) rd.innerHTML = 'Of <strong>' + rows.length + '</strong> agenc' + (rows.length === 1 ? 'y' : 'ies') + ', '
+      + (ahead ? '<strong>' + ahead + '</strong>' : 'none') + (ahead === 1 ? ' sits' : ' sit')
+      + ' above the dashed line, paid further along than the planned calendar.';
   }
 
   function loadJSON(url){
