@@ -188,8 +188,7 @@ function renderReconcile(rows){
 }
 
 /* ================= rendering ================= */
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
-let charts = {};
+const COLOR = '#243b53', GRID = '#e6ddd5';
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
 Chart.defaults.font.size = 12;
 Chart.defaults.color = '#6b5e56';
@@ -199,26 +198,27 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   titleFont:{family:"'Public Sans',sans-serif",weight:'600',size:12}, bodyFont:{family:"'IBM Plex Mono',monospace",size:12},
   caretSize:5
 });
-function destroyChart(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const { draw, ANIM } = ci.live;
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
+function share(part, rows){ const t = sumUnspent(rows); return t ? ci.fmt(part / t, 'pct') : '–'; }
 function moneyTicks(v){ return fmtMoney(v); }
 
-function hBar(key, canvasId, entries, color){
-  destroyChart(key);
-  charts[key] = new Chart(document.getElementById(canvasId), {
+function hBar(canvasId, entries){
+  draw(canvasId, {
     type:'bar',
     data:{
       labels: entries.map(e=>e[0]),
-      datasets:[{ data: entries.map(e=>e[1].total), backgroundColor: color, borderRadius:1, barThickness:18 }]
+      datasets:[{ data: entries.map(e=>e[1].total), backgroundColor: COLOR, borderRadius:1, barThickness:18 }]
     },
     options:{
-      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{
         legend:{display:false},
         tooltip:{callbacks:{label:(c)=> fmtMoney(c.parsed.x) + ' across ' + fmtInt(entries[c.dataIndex][1].count) + ' projects'}}
       },
       scales:{
         x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:moneyTicks, maxTicksLimit:5}},
-        y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12.5}}}
+        y:{grid:{display:false}, ticks:{autoSkip:false, callback:ci.wrapTick, font:{family:"'Public Sans',sans-serif",size:12.5}}}
       }
     }
   });
@@ -228,40 +228,48 @@ function renderPhases(){
   // phase chart always shows all active rows incl. close-out, independent of stage filter
   const g = groupUnspent(state.rows, r=>r.bucket);
   const entries = PHASE_ORDER.filter(p=>g.has(p)).map(p=>[p, g.get(p)]);
-  hBar('phase','chart-phase', entries, COLOR_A);
+  hBar('chart-phase', entries);
+  const top = entries.reduce((a,e) => e[1].total > a[1].total ? e : a);
+  const early = sumUnspent(state.rows.filter(r => PRE_CON.has(r.bucket)));
+  setRead('phase-read', `${esc(top[0])} holds the most, <strong>${fmtMoney(top[1].total)}</strong>. Phases before construction hold <strong>${fmtMoney(early)}</strong>.`);
 }
 
 function renderAgencies(rows){
   const entries = [...groupUnspent(rows, r=>agencyLabel(r.agency)).entries()]
     .sort((a,b)=>b[1].total-a[1].total).slice(0,8);
-  hBar('agency','chart-agency', entries, COLOR_A);
+  hBar('chart-agency', entries);
+  setRead('agency-read', `${esc(entries[0][0])} has the most, <strong>${fmtMoney(entries[0][1].total)}</strong>, or ${share(entries[0][1].total, rows)} of the total.`);
 }
 
 const BORO_ORDER = ['Brooklyn','Queens','Manhattan','Bronx','Staten Island','Citywide','Multi-site / Other'];
 function renderBoroughs(rows){
   const g = groupUnspent(rows, r=>r.borough);
   const entries = BORO_ORDER.filter(b=>g.has(b)).map(b=>[b,g.get(b)]);
-  hBar('boro','chart-boro', entries, COLOR_B);
+  hBar('chart-boro', entries);
+  const top = entries.reduce((a,e) => e[1].total > a[1].total ? e : a);
+  setRead('boro-read', `${top[0] === 'Citywide' ? 'Citywide projects hold' : esc(top[0]) + ' has'} the most, <strong>${fmtMoney(top[1].total)}</strong>, or ${share(top[1].total, rows)} of the total.`);
 }
 
 function renderCats(rows){
   const entries = [...groupUnspent(rows, r=>r.cat).entries()]
     .sort((a,b)=>b[1].total-a[1].total).slice(0,8);
-  hBar('cat','chart-cat', entries, COLOR_B);
+  hBar('chart-cat', entries);
+  setRead('cat-read', `${esc(entries[0][0])} is the largest category, <strong>${fmtMoney(entries[0][1].total)}</strong>, or ${share(entries[0][1].total, rows)} of the total.`);
 }
 
 function renderProjects(rows){
   const top = [...rows].sort((a,b)=>b.unspent-a.unspent).slice(0,15);
+  setRead('projects-read', `The ${fmtInt(top.length)} projects listed hold ${share(sumUnspent(top), rows)} of funded, unspent dollars.`);
   const tb = document.querySelector('#tbl-projects tbody');
-  tb.innerHTML = top.map((r,i)=>`<tr>
-    <td class="rank">${i+1}</td>
-    <td>
+  tb.innerHTML = top.map((r,i)=>`<tr role="row">
+    <td role="cell" class="rank st-x">${i+1}</td>
+    <td role="cell" class="st-t">
       <div class="t-title">${esc(r.name)}</div>
       <div class="t-sub">${esc(agencyLabel(r.agency))} · ${esc(r.borough)} · ${esc(r.cat)}</div>
     </td>
-    <td><span class="pill ${r.bucket==='Construction'?'c':''}">${esc(r.bucket)}</span></td>
-    <td class="num amt">${fmtMoney(r.budget)}</td>
-    <td class="num amt">${fmtMoney(r.unspent)}</td>
+    <td role="cell" class="st-l">${esc(r.bucket)}</td>
+    <td role="cell" class="num amt st-m" data-l="Budget">${fmtMoney(r.budget)}</td>
+    <td role="cell" class="num amt st-r">${fmtMoney(r.unspent)}</td>
   </tr>`).join('');
 }
 
@@ -316,8 +324,7 @@ function wireSeg(id, attr, initial, onChange){
     return;
   }
   document.getElementById('asof').innerHTML =
-    `<strong>${fmtPeriod(state.period)}</strong> capital plan snapshot · ${fmtInt(state.rows.length)} projects active in the plan`;
-  document.getElementById('series-asof').textContent = fmtPeriod(state.period).toUpperCase();
+    `Source: <a href="https://data.cityofnewyork.us/City-Government/Capital-Projects-Dashboard-Citywide-Budget-and-Sch/fb86-vt7u" target="_blank" rel="noopener">NYC capital projects dashboard</a>, updated three times a year. Latest plan <strong>${fmtPeriod(state.period)}</strong>.`;
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   let ready = false;

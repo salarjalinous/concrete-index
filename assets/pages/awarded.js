@@ -205,8 +205,6 @@ const WINDOW_LABEL = { 12:'trailing 12 months', 36:'trailing 3 years', 60:'trail
 
 /* ================= rendering ================= */
 const COLOR_HARD = '#243b53', COLOR_REL = '#8c7f75', GRID = '#e6ddd5';
-let charts = {};
-
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
 Chart.defaults.font.size = 12;
 Chart.defaults.color = '#6b5e56';
@@ -217,15 +215,7 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   caretSize:5
 });
 
-/* Draw once, then change the data in place, so a filter never blanks a chart. */
-function draw(key, canvasId, config){
-  const c = charts[key];
-  if(!c){ charts[key] = new Chart(document.getElementById(canvasId), config); return; }
-  c.data = config.data;
-  c.options = config.options;
-  c.update();
-}
-const ANIM = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240 };
+const { draw, ANIM } = ci.live;
 function setRead(id, html){ document.getElementById(id).innerHTML = html; }
 const NO_ROWS = 'No awards match these filters.';
 
@@ -236,7 +226,7 @@ function renderTrend(rows){
   const datasets = [];
   if(state.scope !== 'rel') datasets.push({label:'Construction', data:s.hard, backgroundColor:COLOR_HARD, borderRadius:1, stack:'a'});
   if(state.scope !== 'hard') datasets.push({label:'Related services', data:s.rel, backgroundColor:COLOR_REL, borderRadius:1, stack:'a'});
-  draw('trend', 'chart-trend', {
+  draw('chart-trend', {
     type:'bar',
     data:{ labels:s.months.map(fmtMonthLabel), datasets },
     options:{
@@ -270,8 +260,8 @@ const AGENCY_SHORT = {
 };
 function agencyLabel(a){ return AGENCY_SHORT[a] || a; }
 
-function renderBarChart(key, canvasId, entries, color){
-  draw(key, canvasId, {
+function renderBarChart(canvasId, entries, color){
+  draw(canvasId, {
     type:'bar',
     data:{
       labels: entries.map(e=>e[0]),
@@ -294,7 +284,7 @@ function renderBarChart(key, canvasId, entries, color){
 function renderAgencies(rows){
   const entries = [...groupSum(rows, r=>agencyLabel(r.agency)).entries()]
     .sort((a,b)=>b[1].total-a[1].total).slice(0,8);
-  renderBarChart('agency','chart-agency', entries, COLOR_HARD);
+  renderBarChart('chart-agency', entries, COLOR_HARD);
   const total = sum(rows);
   setRead('agency-read', entries.length
     ? `${esc(entries[0][0])} awarded the most, <strong>${fmtMoney(entries[0][1].total)}</strong>, or ${ci.fmt(entries[0][1].total / total, 'pct')} of the total.` : NO_ROWS);
@@ -304,7 +294,7 @@ const BORO_ORDER = ['Brooklyn','Queens','Manhattan','Bronx','Staten Island','Mul
 function renderBoroughs(rows){
   const g = groupSum(rows, r=>r.borough);
   const entries = BORO_ORDER.filter(b=>g.has(b)).map(b=>[b,g.get(b)]);
-  renderBarChart('boro','chart-boro', entries, COLOR_HARD);
+  renderBarChart('chart-boro', entries, COLOR_HARD);
   const none = g.get('Citywide / Unspecified');
   setRead('boro-read', !rows.length ? NO_ROWS : none
     ? `Notices worth <strong>${fmtMoney(none.total)}</strong>, or ${ci.fmt(none.total / sum(rows), 'pct')} of the total, name no borough.`
@@ -339,13 +329,13 @@ function renderRecent(){
 
 function recentRow(r){
   return `<tr role="row">
-    <td role="cell" class="mono u-nowrap">${fmtDate(r.date)}</td>
-    <td role="cell">
+    <td role="cell" class="mono u-nowrap st-l">${fmtDate(r.date)}</td>
+    <td role="cell" class="st-t">
       <div class="t-title">${esc(r.title)}</div>
       <div class="t-sub">${esc(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div>
     </td>
-    <td role="cell">${esc(agencyLabel(r.agency))}</td>
-    <td role="cell" class="num amt">${fmtMoney(r.amount)}</td>
+    <td role="cell" class="st-m">${esc(agencyLabel(r.agency))}</td>
+    <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
   </tr>`;
 }
 

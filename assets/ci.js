@@ -446,6 +446,13 @@
     w.setAttribute('data-label', (tbl.getAttribute('data-ci-label') || textOf(tbl.querySelector('caption')) || textOf(h) || 'Data') + ', table');
     tbl.parentNode.insertBefore(w, tbl);
     w.appendChild(tbl);
+    // Stacked on phones, the rows are no longer table boxes, so name the parts.
+    if (tbl.classList.contains('ci-stack')) {
+      tbl.setAttribute('role', 'table');
+      tbl.querySelectorAll('thead,tbody').forEach(function (g) { g.setAttribute('role', 'rowgroup'); });
+      tbl.querySelectorAll('thead tr').forEach(function (r) { r.setAttribute('role', 'row'); });
+      tbl.querySelectorAll('thead th').forEach(function (h) { h.setAttribute('role', 'columnheader'); });
+    }
     watchOverflow(w);
   }
   // The region role, label, and tab stop are added only while the table
