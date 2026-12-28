@@ -322,7 +322,7 @@ td.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .ci-footer__links ul{list-style:none;display:flex;flex-wrap:wrap;gap:0 var(--s-5)}
 .ci-footer__links a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:500}
 .ci-footer__meta{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);font-family:var(--font-mono);font-size:var(--t-meta-size);line-height:var(--t-meta-line);color:var(--muted)}
-.ci-footer__meta a{color:var(--muted)}
+.ci-footer__meta a{gap:var(--s-2);color:var(--muted)}
 @media (min-width:1024px){
   .ci-footer__inner{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
   .ci-footer__links ul{justify-content:flex-end}

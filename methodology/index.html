@@ -76,7 +76,7 @@
 <path class="ci-accent" stroke-width="2" d="M280 22v4a4 4 0 1 1-4 4"/>
 </g></svg><!-- /ci:art -->
     <h1 id="methodology-title">Methodology</h1>
-    <p class="lede">Each page carries its definitions in a section at its foot. This page collects those sections word for word, one per page, so a figure can be cited together with the rule that produced it. The two copies are kept identical; a difference between them is an error, and corrections go to the <a href="https://github.com/salarjalinous/concrete-index/issues" rel="noopener">GitHub issues page</a>. Every dataset ID below is listed with its publisher and license on <a href="/sources/">Sources</a>.</p>
+    <p class="lede">Each page carries its definitions in a section at its foot. This page collects those sections word for word, one per page, so a figure can be cited together with the rule that produced it. The two copies are kept identical; a difference between them is an error. The one exception is the last section, on how the data is joined, which is kept here and summarized on “<a href="/about/">About</a>”. Corrections go to the <a href="https://github.com/salarjalinous/concrete-index/issues" rel="noopener">GitHub issues page</a>. Every dataset ID below is listed with its publisher and license on <a href="/sources/">Sources</a>.</p>
   </header>
 
   <nav class="page-index" aria-labelledby="mi-label">
@@ -93,7 +93,7 @@
       <li><a href="#regional">Regional</a></li>
       <li><a href="#analysis">Analysis</a></li>
       <li><a href="#briefing">Briefing</a></li>
-      <li><a href="#about">About</a></li>
+      <li><a href="#about">How the data is joined</a></li>
       <li><a href="#changelog">Changes</a></li>
     </ol>
   </nav>
@@ -104,6 +104,8 @@
     <h3>The Concrete Index &middot; 2019 = 100</h3>
     <p>A single number for how much new construction work the City is putting out, measured against its 2019 pace. Renewals and $500M megaprojects are stripped out so the reading tracks fresh demand.</p>
     <p>The figure is the index for the last complete month, beside its change from the month before and from the same month a year earlier. The line under it is every month since the series begins. It is the series on the “<a href="/analysis/">Analysis</a>” page, computed by the same method and documented under “<a href="#analysis">Analysis</a>” below.</p>
+    <h3>What changed</h3>
+    <p>Each row sets the latest reading beside the one before it and dates both. Contracts awarded and new bids posted count City Record notices over the seven days ending the day the data was pulled, against the seven days before, with one record per procurement and renewals included. The index is the last complete month against the month before. The capital plan row is unspent budget on active projects in the latest plan against the plan before.</p>
     <h3>Four ledgers</h3>
     <p>The drawing under the index sets four public ledgers on one dollar scale. Committed is the unspent budget on active projects in the latest capital plan, as on the “<a href="/pipeline/">Pipeline</a>” page. Awarded is construction award value over the last twelve complete months, as on the “<a href="/awarded/">Awarded</a>” page. Registered is the current registered amount of the construction contracts Checkbook NYC lists for the current build, as on the “<a href="/contracts/">Contracts</a>” page. Paid is paid to date on those same contracts, as on the “<a href="/funnel/">Funnel</a>” page.</p>
     <p>Four separate ledgers, not one flow. Each band is sized to its own dollar total on one shared scale. The ledgers cover different scopes and time windows, so no band is a share of the one above it, and the four are never added together. A band thinner than 2px on that scale is drawn at 2px and hatched; its value is unchanged. Each dot stands for a fixed dollar amount, shown in the key, and every dot moves at the same speed; speed does not show how fast money moves.</p>
@@ -297,11 +299,13 @@
     <p class="method-src"><a href="/briefing/">Briefing page</a></p>
     <p>The figures above are the briefing's headline readings, computed live from the City Record and the OMB capital plan. The trailing-twelve-month award figure keeps one record per procurement and, like the index on the “Analysis” page, sets aside awards of $500M and up along with renewals and extensions, so a single megaproject or a continuation of existing work does not distort the trend. That new-work basis is why it reads below the gross figures elsewhere on the site (the Awarded band on the home page and the “<a href="/awarded/">Awarded</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages), all of which count every construction award, renewals and megaprojects included. The open-pipeline and pace measures come from the capital plan on the same basis as the “Pipeline” and “Funnel” pages. The narrative below reads these figures in plain language, and the note at its end cites the sources and their update cadence.</p>
     <p>This briefing is composed automatically each time the page loads, drawing on the City Record of contract awards (updated daily) and the OMB capital plan (updated three times a year). Each figure reflects its source as of the date shown beside it. Definitions and treatment: see the methodology notes on the “<a href="/awarded/">Awarded</a>”, “<a href="/pipeline/">Pipeline</a>”, “<a href="/funnel/">Funnel</a>”, and “<a href="/agencies/">Agencies</a>” pages.</p>
+    <h3>Monthly editions</h3>
+    <p>An edition is published once a month, from the 10th of the following month, so that late City Record notices are in. It stores its figures and its sentences at a permanent address, and neither changes afterward. If one proves wrong, a dated note goes at the top and the published text stays. The index, the twelve-month award total, the pipeline and the pace follow the rules above. The count of awards in the month itself includes renewals and single awards of $500M and up, and the list of largest awards leaves renewals out.</p>
   </section>
 
   <section class="method-page" aria-labelledby="about">
-    <h2 id="about">About</h2>
-    <p class="method-src"><a href="/about/#methodology">About page</a></p>
+    <h2 id="about">How the data is joined</h2>
+    <p class="method-src"><a href="/about/">About page</a></p>
     <h3>What this site actually does</h3>
     <p>The Concrete Index is a reading of New York City's public construction market, built directly on the government's own records. Nothing here is modeled or forecast. Where a label is inferred from a notice title, or a recent month is carried forward until its source publishes, the page says so. Most pages query the published datasets when you load them, run the numbers in your browser, and render the result; payment data and long histories come from a nightly archive. The few sources a browser cannot reach are pulled and normalized overnight by an automated job and read back from a compact static file. There is no analyst refresh to wait for.</p>
     <h4>1 · Pull</h4>

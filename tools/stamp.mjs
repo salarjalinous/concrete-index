@@ -83,7 +83,7 @@ export const PAGES = [
   { file: 'briefing/index.html', route: R.briefing, current: R.briefing, title: "Briefing",
     desc: "A written reading of NYC public construction demand, composed on each load from the City Record and the OMB capital plan, each figure tied to its source page.", ogDesc: "The state of NYC construction demand, composed from the City Record and the capital plan.", type: 'nyc', css: 'briefing', js: ['briefing'], export: true },
   { file: 'about/index.html', route: R.about, current: R.about, title: "About",
-    desc: "Why The Concrete Index exists and how it joins scattered City and State construction records into one view under a single disclosed rule set.", type: 'editorial', css: 'about', js: ['about'], export: true },
+    desc: "What The Concrete Index answers about New York City's public construction money, who built it, and how it reads City and State records side by side.", type: 'editorial', css: 'about', js: [], export: true },
   { file: 'methodology/index.html', route: R.methodology, current: R.methodology, title: "Methodology",
     desc: "The definitions behind each Concrete Index page, collected word for word: sources, dataset IDs, deduplication rules, time windows, and exclusions.",
     type: 'editorial', css: 'editorial', js: [] },
@@ -146,13 +146,13 @@ function head(p) {
   if (p.robots) L.push(`<meta name="robots" content="${p.robots}">`);
   if (canonical) L.push(`<link rel="canonical" href="${SITE}${canonical}">`);
   if (!p.robots) {
-    L.push('<meta property="og:type" content="website">');
+    L.push(`<meta property="og:type" content="${p.article ? 'article' : 'website'}">`);
     L.push(`<meta property="og:site_name" content="The Concrete Index">`);
     L.push(`<meta property="og:title" content="${esc(p.ogTitle || fullTitle(p))}">`);
     L.push(`<meta property="og:description" content="${esc(p.ogDesc || p.desc)}">`);
     L.push(`<meta property="og:url" content="${SITE}${p.route}">`);
     // One picture per page, drawn by tools/render-og.mjs.
-    const og = p.file === 'index.html' ? '/og-image.png' : `/assets/og${p.route.replace(/\/$/, '')}.png`;
+    const og = p.og ? p.og : p.file === 'index.html' ? '/og-image.png' : `/assets/og${p.route.replace(/\/$/, '')}.png`;
     if (!existsSync(join(ROOT, og))) throw new Error(`${p.file}: no share image ${og}; run node tools/render-og.mjs`);
     L.push(`<meta property="og:image" content="${SITE}${og}">`);
     L.push(`<meta property="og:image:alt" content="${esc(fullTitle(p))}">`);
@@ -239,21 +239,28 @@ function replaceBlock(html, name, content, file) {
   return html.replace(re, () => `<!-- ci:${name} -->\n${content}\n<!-- /ci:${name} -->`);
 }
 
-const checkOnly = process.argv.includes('--check');
-let stale = 0;
-for (const p of PAGES) {
-  const path = join(ROOT, p.file);
-  if (!existsSync(path)) throw new Error(`missing page ${p.file}`);
-  const before = existsSync(path) ? readFileSync(path, 'utf8') : '';
-  let html = before;
+// The shared blocks filled in for one page. tools/render-editions.mjs uses this
+// for the monthly editions, which exist only in the published copy.
+export function stampHtml(html, p) {
   html = replaceBlock(html, 'head', head(p), p.file);
   html = replaceBlock(html, 'header', header(p), p.file);
   html = replaceBlock(html, 'footer', footer(), p.file);
-  html = stampArt(html);
-  if (html !== before) {
-    stale++;
-    if (!checkOnly) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, html); }
-  }
+  return stampArt(html);
 }
-if (checkOnly && stale) { console.error(`stamp: ${stale} page(s) out of date; run node tools/stamp.mjs`); process.exit(1); }
-console.log(checkOnly ? 'stamp: all pages current' : `stamp: ${PAGES.length} pages stamped (${stale} changed)`);
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const checkOnly = process.argv.includes('--check');
+  let stale = 0;
+  for (const p of PAGES) {
+    const path = join(ROOT, p.file);
+    if (!existsSync(path)) throw new Error(`missing page ${p.file}`);
+    const before = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    const html = stampHtml(before, p);
+    if (html !== before) {
+      stale++;
+      if (!checkOnly) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, html); }
+    }
+  }
+  if (checkOnly && stale) { console.error(`stamp: ${stale} page(s) out of date; run node tools/stamp.mjs`); process.exit(1); }
+  console.log(checkOnly ? 'stamp: all pages current' : `stamp: ${PAGES.length} pages stamped (${stale} changed)`);
+}

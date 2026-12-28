@@ -1,0 +1,93 @@
+{
+ "month": "2026-11",
+ "published": "2026-12-28",
+ "sources": {
+  "awards_through": "2026-12-24",
+  "plan_period": "202609"
+ },
+ "figures": {
+  "index": 80.947732,
+  "index_prior": 80.27,
+  "index_year_ago": 92.99,
+  "month_value": 148426219,
+  "month_count": 17,
+  "year_value": 2848925436,
+  "year_count": 283,
+  "prior_year_value": 3454329643,
+  "pipeline": 106860288206,
+  "pipeline_projects": 4325,
+  "spent_year": 6853692789,
+  "coverage_years": 15.591636727211934
+ },
+ "title": "NYC public construction demand, November 2026",
+ "lede": "The Concrete Index stood at {80.9} for November 2026, up from {80.3} the month before and down from {93.0} a year earlier. The 2019 average is 100.",
+ "tape": [
+  [
+   "The Concrete Index",
+   "80.9",
+   "2019 = 100"
+  ],
+  [
+   "New work awarded, twelve months",
+   "$2.85B",
+   "Through November 2026"
+  ],
+  [
+   "Open pipeline",
+   "$106.9B",
+   "September 2026 capital plan"
+  ],
+  [
+   "Backlog coverage",
+   "15.6 yrs",
+   "Open pipeline over a year of capital-plan spending"
+  ]
+ ],
+ "sections": [
+  [
+   "Awards in November 2026",
+   "Agencies published {17 construction awards} worth {$148M} in the City Record during November 2026. {2 notices} of those, {$47.0M}, renewed or extended a contract already in place."
+  ],
+  [
+   "The year in new work",
+   "New construction and construction-services awards came to {$2.85B} across {283 contracts} in the twelve months through November 2026, {−18%} against the twelve months before. This total holds out renewals, extensions and single awards of $500M and up. The Department of Environmental Protection bought the most, {41%} of the value."
+  ],
+  [
+   "The pipeline behind it",
+   "The City's September 2026 capital plan holds {$106.9B} not yet spent on {4,325 open projects}. {55%} of it sits with projects that have not reached construction. The Department of Design and Construction holds the largest share, {$29.2B}."
+  ],
+  [
+   "The pace of spending",
+   "Capital-plan spending on matched projects came to {$6.85B} between the September 2025 and September 2026 plans. At that pace the open pipeline is {15.6 years} of work. This is a reading of the whole City market and describes no single firm."
+  ]
+ ],
+ "largest": [
+  [
+   "NON-STANDARD PEDESTRIAN RAMP",
+   "Design and Construction",
+   26893320
+  ],
+  [
+   "Park Avenue Pedestrian Safety Improvements",
+   "Design and Construction",
+   19599408
+  ],
+  [
+   "Vehicle Access Ramps and Nose Racks, SI",
+   "Transportation",
+   13443000
+  ],
+  [
+   "Project EC-WMC27 Citywide Emergency Reconstruction of Water Mains (PQL)",
+   "Design and Construction",
+   13000000
+  ],
+  [
+   "CB-QE25: Catch Basins Modernization the borough of Queens",
+   "Environmental Protection",
+   6538863
+  ]
+ ],
+ "sha256": "a9e3ca19f1e3067ec362b76e56c2ef69096926c0111acb32211e24ab8417c566",
+ "corrections": []
+}

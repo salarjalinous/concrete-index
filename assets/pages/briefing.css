@@ -6,3 +6,13 @@
 .brief p{margin-top:var(--s-3);max-width:68ch;font-size:var(--fs-18);line-height:1.6;color:var(--ink)}
 .brief .num{font-weight:600;font-variant-numeric:tabular-nums}
 .brief p.sig{font-size:var(--t-body-sm-size);line-height:var(--t-body-sm-line);color:var(--muted)}
+
+/* Monthly editions */
+.ed-list ul{list-style:none;margin:var(--s-4) 0 0;padding:0;max-width:68ch}
+.ed-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s-4);padding:var(--s-2) 0;border-bottom:1px solid var(--line);font-size:var(--t-body-size);line-height:var(--t-body-line)}
+.ed-list li a{display:inline-flex;align-items:center;min-height:32px;color:var(--accent)}
+.ed-list li>span{align-self:center;font-size:var(--t-body-sm-size);color:var(--muted)}
+.ed-fix{margin-top:var(--s-6);padding:var(--s-3) var(--s-4);border-left:3px solid var(--accent);background:var(--band);font-size:var(--t-body-size);line-height:var(--t-body-line)}
+.ed-fix p+p{margin-top:var(--s-2)}
+.brief .ci-table-wrap{margin-top:var(--s-3)}
+.brief p.ed-cite{overflow-wrap:anywhere}
