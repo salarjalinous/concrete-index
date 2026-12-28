@@ -57,6 +57,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ci-search-btn:hover{color:var(--ink)}
 .ci-search kbd,.ci-search-btn kbd{font-family:var(--font-mono);font-size:var(--t-label-size);line-height:1;padding:var(--s-1) var(--s-2);border:1px solid var(--line);border-radius:var(--radius);color:var(--muted)}
 @media (scripting:none){.ci-search-btn{visibility:hidden}}
+/* On a phone the wordmark, search and menu share one line: the menu keeps its
+   name for screen readers and shows only its icon. */
+@media (max-width:767px){
+  .ci-masthead__bar{gap:var(--s-2)}
+  .ci-home{white-space:nowrap}
+  .ci-menu-btn{padding:0}
+  .ci-menu-btn__label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 @media (min-width:1024px){
   .ci-search-btn{width:280px;min-height:36px;justify-content:flex-start;padding:0 var(--s-2) 0 var(--s-3);background:var(--surface);border-color:var(--control-line)}
   .ci-search-btn__label{display:block}
