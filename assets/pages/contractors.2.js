@@ -225,7 +225,7 @@ function fmtPct(v){ return ci.fmt(v, 'pct1-html?'); }
 function esc(s){ const d = document.createElement('div'); d.textContent = String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
 
 /* ===== chart defaults ===== */
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
+const COLOR = '#243b53', COLOR_2 = '#8c7f75', GRID = '#e6ddd5';
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
 Chart.defaults.font.size = 12;
 Chart.defaults.color = '#6b5e56';
@@ -237,7 +237,6 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   caretSize:5
 });
 
-function destroyChart(id){ if(state.charts[id]){ state.charts[id].destroy(); delete state.charts[id]; } }
 
 /* ===== rendering ===== */
 function renderKpis(a){
@@ -253,20 +252,21 @@ function renderKpis(a){
 }
 
 function renderBandsChart(a){
-  destroyChart('chart-bands');
+  const big = a.bands.reduce((x,y) => y.dollarShare > x.dollarShare ? y : x);
+  document.getElementById('bands-read').innerHTML = `${esc(big.name)} awards are ${(big.countShare*100).toFixed(1)}% of the count and <strong>${(big.dollarShare*100).toFixed(1)}%</strong> of the dollars.`;
   const labels = a.bands.map(b => b.name + ' (' + b.range + ')');
-  state.charts['chart-bands'] = new Chart(document.getElementById('chart-bands'), {
+  ci.live.draw('chart-bands', {
     type:'bar',
     data:{ labels, datasets:[
-      { label:'Count share', data:a.bands.map(b => +(b.countShare*100).toFixed(2)), backgroundColor:COLOR_B, borderRadius:1 },
-      { label:'Dollar share', data:a.bands.map(b => +(b.dollarShare*100).toFixed(2)), backgroundColor:COLOR_A, borderRadius:1 }
+      { label:'Count share', data:a.bands.map(b => +(b.countShare*100).toFixed(2)), backgroundColor:COLOR_2, borderRadius:1 },
+      { label:'Dollar share', data:a.bands.map(b => +(b.dollarShare*100).toFixed(2)), backgroundColor:COLOR, borderRadius:1 }
     ]},
     options:{
-      responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{position:'top', labels:{boxWidth:12, boxHeight:12, font:{size:12}}},
+      responsive:true, maintainAspectRatio:false, animation:ci.live.ANIM,
+      plugins:{ legend:{position:'top', align:'start', labels:{boxWidth:9, boxHeight:9, font:{family:"'Public Sans',sans-serif",size:12}}},
         tooltip:{callbacks:{label:(c)=> c.dataset.label + ': ' + c.parsed.y.toFixed(1) + '%'}} },
       scales:{
-        x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:false, font:{size:12}}},
+        x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:false, font:{size:12}, callback:function(v){ const b = a.bands[v]; return this.chart.width < 520 ? b.name : [b.name, b.range]; }}},
         y:{grid:{color:GRID}, border:{display:false}, ticks:{callback:(v)=>v+'%', maxTicksLimit:6}, title:{display:true, text:'Share of set', color:'#766a60', font:{size:12}}}
       }
     }
@@ -274,26 +274,28 @@ function renderBandsChart(a){
 }
 
 function renderBandsTable(a){
-  document.querySelector('#tbl-bands tbody').innerHTML = a.bands.map(b => `<tr>
-    <td><span class="t-title">${esc(b.name)}</span><div class="t-sub">${esc(b.range)}</div></td>
-    <td class="num">${fmtInt(b.count)}</td>
-    <td class="num">${(b.countShare*100).toFixed(1)}%</td>
-    <td class="num amt">${fmtMoney(b.dollars)}</td>
-    <td class="num">${(b.dollarShare*100).toFixed(1)}%</td>
-    <td class="num">${fmtInt(b.distinct)}</td>
+  document.querySelector('#tbl-bands tbody').innerHTML = a.bands.map(b => `<tr role="row">
+    <td role="cell" class="st-l"><span class="t-title">${esc(b.name)}</span><div class="t-sub">${esc(b.range)}</div></td>
+    <td role="cell" class="num st-h" data-l="Awards">${fmtInt(b.count)}</td>
+    <td role="cell" class="num st-h" data-l="Count share">${(b.countShare*100).toFixed(1)}%</td>
+    <td role="cell" class="num amt st-r">${fmtMoney(b.dollars)}</td>
+    <td role="cell" class="num st-h" data-l="Dollar share">${(b.dollarShare*100).toFixed(1)}%</td>
+    <td role="cell" class="num st-h" data-l="Awardees">${fmtInt(b.distinct)}</td>
   </tr>`).join('');
 }
 
 function renderConcentration(a){
+  const most = a.bands.filter(b => b.dollars > 0).reduce((x,y) => y.hhi > x.hhi ? y : x);
+  document.getElementById('conc-read').innerHTML = `Dollars are most concentrated in the ${esc(most.name.toLowerCase())} band, where the three firms with the most awards hold <strong>${fmtPct(most.top3)}</strong>.`;
   document.getElementById('conc-grid').innerHTML = a.bands.map(b => {
     const lab = hhiLabel(b.hhi);
     return `<div class="conc">
       <div class="c-band">${esc(b.name)}</div>
       <div class="c-range">${esc(b.range)} &middot; ${fmtInt(b.distinct)} distinct awardees</div>
-      <div class="c-row"><span class="lab">Top 3 by count · dollar share</span><span class="val">${fmtPct(b.top3)}</span></div>
-      <div class="c-row"><span class="lab">Top 5 by count · dollar share</span><span class="val">${fmtPct(b.top5)}</span></div>
-      <div class="c-row"><span class="lab">Top 10 by count · dollar share</span><span class="val">${fmtPct(b.top10)}</span></div>
-      <div class="c-row"><span class="lab">HHI index</span><span class="val">${b.dollars>0 ? Math.round(b.hhi).toLocaleString('en-US') : '&ndash;'} <span class="pill ${lab.cls}">${lab.txt}</span></span></div>
+      <div class="c-row"><span class="lab">Top 3 by count</span><span class="val">${fmtPct(b.top3)}</span></div>
+      <div class="c-row"><span class="lab">Top 5 by count</span><span class="val">${fmtPct(b.top5)}</span></div>
+      <div class="c-row"><span class="lab">Top 10 by count</span><span class="val">${fmtPct(b.top10)}</span></div>
+      <div class="c-row"><span class="lab">HHI</span><span class="val">${b.dollars>0 ? Math.round(b.hhi).toLocaleString('en-US') : '&ndash;'} <span class="pill ${lab.cls}">${lab.txt}</span></span></div>
     </div>`;
   }).join('');
 }
@@ -326,8 +328,7 @@ function renderReading(a){
   const p =
     `${win}: ${fmtInt(a.totalCount)} construction award notices, ${fmtMoney(a.totalDollars)}, deduped to one record per procurement, ${renewClause}, and $500M+ megaprojects excluded. ` +
     `The ${byCount.name.toLowerCase()} band holds the most awards by count, while the ${byDollars.name.toLowerCase()} band holds the most dollars: many small awards sit against a few large ones that carry the spend. ` +
-    `${concSentence} ` +
-    `Awardee names are used only as a deterministic grouping key and are never published, ranked, scored, or presented as a measure of any contractor's standing or creditworthiness.`;
+    `${concSentence}`;
   document.getElementById('ms-reading').textContent = p;
 }
 

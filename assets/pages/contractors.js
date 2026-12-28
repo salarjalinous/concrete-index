@@ -3,7 +3,7 @@
 const API = 'https://data.cityofnewyork.us/resource/qyyg-4tf5.json';
 const TOKEN = '3TAzQQPiSG2T4WGWfYYUxxqfJ';
 const HARD = 'Construction/Construction Services';
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
+const COLOR = '#243b53', GRID = '#e6ddd5';
 // NY State open data (data.ny.gov), already in the page CSP connect-src. These
 // carry the awarded CONTRACTOR NAME on MTA and State construction work, which the
 // City datasets cannot. MTA Procurements (twsw-2mqa) and the SUNY Construction
@@ -22,7 +22,8 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   caretSize:5
 });
 let charts = {};
-function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const { draw, ANIM } = ci.live;
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
 
 async function getJSON(params){
   return ci.getJSON(API, params);
@@ -269,7 +270,7 @@ async function loadStarter(){
     .sort((a, b) => (b[1].s - a[1].s) || a[0].localeCompare(b[0]))   // deterministic on ties
     .slice(0, 12);
   document.getElementById('starter-list').innerHTML = top.map(([name, v]) =>
-    `<button data-action="run-search" data-q="${ci.esc(name)}">${escName(name)}<span class="v-amt">${fmtMoney(v.s)} · ${fmtInt(v.n)} award${v.n===1?'':'s'}, TTM</span></button>`
+    `<button data-action="run-search" data-q="${ci.esc(name)}">${escName(name)}<span class="v-amt">${fmtMoney(v.s)} · ${fmtInt(v.n)} award${v.n===1?'':'s'}</span></button>`
   ).join('');
 }
 
@@ -585,37 +586,37 @@ function renderProfile(){
     const byYear = new Map();
     for(const r of rows) byYear.set(r.year, (byYear.get(r.year)||0)+r.amount);
     const years = [...byYear.keys()].sort();
-    destroy('year');
-    charts.year = new Chart(document.getElementById('chart-year'), {
+    const best = years.reduce((a,y) => byYear.get(y) > byYear.get(a) ? y : a);
+    setRead('year-read', `The highest year was ${esc(best)}, at <strong>${fmtMoney(byYear.get(best))}</strong>.`);
+    draw('chart-year', {
       type:'bar',
-      data:{ labels: years, datasets:[{ data: years.map(y=>byYear.get(y)), backgroundColor: COLOR_A, borderRadius:1 }]},
-      options:{ responsive:true, maintainAspectRatio:false,
+      data:{ labels: years, datasets:[{ data: years.map(y=>byYear.get(y)), backgroundColor: COLOR, borderRadius:1 }]},
+      options:{ responsive:true, maintainAspectRatio:false, animation:ANIM,
         plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.y)}} },
         scales:{ x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:true, maxTicksLimit:10}},
                  y:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>fmtMoney(v), maxTicksLimit:5}} } }
     });
-    destroy('agency');
     const agTop = agSorted.slice(0,6);
-    charts.agency = new Chart(document.getElementById('chart-agency'), {
+    const agN = agSorted.length;
+    setRead('mix-read', `This firm has won City work from ${fmtInt(agN)} ${agN === 1 ? 'agency' : 'agencies'}. <a href="/awarded/">See all City awards</a>.`);
+    draw('chart-agency', {
       type:'bar',
-      data:{ labels: agTop.map(a=>a[0]), datasets:[{ data: agTop.map(a=>a[1]), backgroundColor: COLOR_B, borderRadius:1, barThickness:18 }]},
-      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      data:{ labels: agTop.map(a=>a[0]), datasets:[{ data: agTop.map(a=>a[1]), backgroundColor: COLOR, borderRadius:1, barThickness:18 }]},
+      options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
         plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.x)}} },
         scales:{ x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>fmtMoney(v), maxTicksLimit:5}},
-                 y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12.5}}} } }
+                 y:{grid:{display:false}, ticks:{autoSkip:false, callback:ci.wrapTick, font:{family:"'Public Sans',sans-serif",size:12.5}}} } }
     });
-    document.getElementById('recent-sub').textContent = 'Latest ' + Math.min(15, rows.length) + ' of ' + fmtInt(rows.length) + ' award notices';
-    document.querySelector('#tbl-recent tbody').innerHTML = rows.slice(0,15).map(r=>`<tr>
-      <td class="mono u-nowrap">${fmtDate(r.date)}</td>
-      <td><div class="t-title">${esc(r.title)}</div>
+    document.getElementById('recent-sub').textContent = 'Latest ' + Math.min(15, rows.length) + ' of ' + fmtInt(rows.length) + ' award notices.';
+    document.querySelector('#tbl-recent tbody').innerHTML = rows.slice(0,15).map(r=>`<tr role="row">
+      <td role="cell" class="mono u-nowrap st-l">${fmtDate(r.date)}</td>
+      <td role="cell" class="st-t"><div class="t-title">${esc(r.title)}</div>
           <div class="t-sub">${escName(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div></td>
-      <td>${esc(r.agency)}</td>
-      <td class="num amt">${fmtMoney(r.amount)}</td>
+      <td role="cell" class="st-m">${esc(r.agency)}</td>
+      <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
     </tr>`).join('');
 
     renderMembers(grp, rows);
-  } else {
-    destroy('year'); destroy('agency');
   }
 
   renderNYWork(grp);
@@ -714,7 +715,7 @@ function nameSuggestions(t){
     seen.add(k); out.push({ label: name, value: name, hint, starts: k.startsWith(ql) });
   };
   alias.groups.forEach(g => add(g.parent, g.variants.length + ' published name' + (g.variants.length===1?'':'s')));
-  document.querySelectorAll('#starter-list button[data-q]').forEach(b => add(b.getAttribute('data-q'), 'most awarded, TTM'));
+  document.querySelectorAll('#starter-list button[data-q]').forEach(b => add(b.getAttribute('data-q'), 'most awarded, past year'));
   return out.sort((a, b) => (b.starts - a.starts) || a.label.localeCompare(b.label));
 }
 ci.combobox(document.getElementById('q'), {
