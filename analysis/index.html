@@ -58,16 +58,14 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner">SERIES&nbsp;·&nbsp;<b>CI-ANALYSIS</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CITY RECORD (qyyg-4tf5), DAILY · CAPITAL PLAN (fb86-vt7u), 3× YEARLY · BLS MATERIALS &amp; LABOR, MONTHLY</b><span class="sep">·</span>BASE&nbsp;·&nbsp;<b>2019 = 100</b></div>
-</div>
+<main id="content" class="ci-open" tabindex="-1">
 
-<main id="content" tabindex="-1">
-
-<div class="wrap hero">
-  <h1>Two decades of demand in a single index.</h1>
-  <p class="sub">The Concrete Index condenses the City's construction award record into a single composite measure, then digs into the patterns underneath: when the City buys, how project budgets grow, and how fast the pipeline converts.</p>
-  <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Computing from the public record…</span></p>
+<div class="wrap">
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>Two decades of construction demand</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">The Concrete Index measures new City construction awards against their 2019 level. Below it: what cost, timing, budgets and payment add to the picture.</p>
+    <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the latest data…</span></p>
+  </header>
 </div>
 
 <nav class="ci-subnav" aria-label="On this page">
@@ -96,26 +94,17 @@
 
   <section class="grid" id="index">
     <div class="card">
-      <div class="sec-head"><h2>The Concrete Index, 2004 → today</h2><span class="cap">2019 = 100</span></div>
-      <div class="h-sub">Composite of trailing-twelve-month new-award value and award count, megaprojects excluded, 2019 average = 100. One line for the demand cycle: the GFC, the 2010s build-up, COVID, and the current correction.</div>
+      <div class="sec-head"><h2>The Concrete Index since 2004</h2><span class="cap">2019 = 100</span></div>
+      <p class="ci-read" id="idx-reading"></p>
       <div class="chart-box tall"><canvas id="chart-idx" data-ci-col="Month" data-ci-val="Index"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="idx-reading"></div>
-      <div class="tnote">Each point is a geometric blend of two trailing-twelve-month series, new-award dollar value and new-award count: index = 100 × √[(value-TTM ÷ value-2019) × (count-TTM ÷ count-2019)]. Renewals and $500M-plus megaprojects are excluded so it tracks genuinely new demand, and the geometric mean keeps either series from dominating. Read it as a relative level against the 2019 = 100 baseline, not a dollar amount; the series is nominal.</div>
+      <div class="ci-foot"><details class="ci-how" id="how-its-calculated"><summary>How this is measured</summary><p class="tnote">Each point is a geometric blend of two trailing-twelve-month series, new-award dollar value and new-award count: index = 100 × √[(value-TTM ÷ value-2019) × (count-TTM ÷ count-2019)]. Renewals and $500M-plus megaprojects are excluded so it tracks genuinely new demand, and the geometric mean keeps either series from dominating. Read it as a relative level against the 2019 = 100 baseline, not a dollar amount; the series is nominal.</p>
+        <p class="tnote">The Concrete Index is a geometric blend of two trailing-twelve-month measures of new public construction work reaching the market: the dollar value of new awards and the count of new awards. Renewals and extensions are dropped by selection method, and single megaprojects of $500M and above are excluded, so the reading tracks genuinely new demand rather than one large commitment. Both components are taken relative to their 2019 baseline and combined as <code>100 × √[(value ÷ value-2019) × (count ÷ count-2019)]</code>, so 2019 reads 100 and the geometric mean keeps either side from running the number on its own. That baseline is the average of the twelve trailing-twelve-month readings dated January through December 2019, not the 2019 calendar-year total; because every reading looks back a full year, the base draws on award activity from February 2018 onward. Basing the series on the same trailing-twelve footing as every other point on the line is what keeps the comparison like for like. It is computed live from City Record award notices, deduplicated to one record per procurement on the <code>pin</code> so the same award is never counted twice.</p></details></div>
     </div>
   </section>
 
-  <div id="how-its-calculated">
-    <div class="hic-kicker">How the Concrete Index is calculated</div>
-    <h3>One number, two signals, indexed to 2019</h3>
-    <p>The Concrete Index is a geometric blend of two trailing-twelve-month measures of new public construction work reaching the market: the dollar value of new awards and the count of new awards. Renewals and extensions are dropped by selection method, and single megaprojects of $500M and above are excluded, so the reading tracks genuinely new demand rather than one large commitment. Both components are taken relative to their 2019 baseline and combined as <code>100 × √[(value ÷ value-2019) × (count ÷ count-2019)]</code>, so 2019 reads 100 and the geometric mean keeps either side from running the number on its own. That baseline is the average of the twelve trailing-twelve-month readings dated January through December 2019, not the 2019 calendar-year total; because every reading looks back a full year, the base draws on award activity from February 2018 onward. Basing the series on the same trailing-twelve footing as every other point on the line is what keeps the comparison like for like. It is computed live from City Record award notices, deduplicated to one record per procurement on the <code>pin</code> so the same award is never counted twice.</p>
-  </div>
-
   <section id="cost-adjusted">
-    <div class="adj-head">
-      <h2>The real trend, adjusted for cost</h2>
-      <span class="cap" id="adj-cap">MATERIALS &amp; LABOR · 2019 = 100</span>
-    </div>
-    <p class="adj-intro">The headline index counts dollars as the City spends them. But a 2026 dollar buys less concrete and fewer crew-hours than a 2019 dollar did. Discounting each award by the month's construction-cost level separates real construction bought from price paid, and the two have parted company.</p>
+    <div class="sec-head"><h2>Adjusted for construction cost</h2><span class="cap">2019 = 100</span></div>
+    <p class="ci-read">A dollar today buys less concrete and fewer crew-hours than it did in 2019. Pricing each award at 2019 cost separates the construction bought from the price paid.</p>
 
     <div id="adj-unavail"></div>
 
@@ -126,73 +115,66 @@
       <div class="kpi"><div class="k-label">Labor since 2019</div><div class="k-value" id="kpi-lab">–</div><div class="k-note" id="kpi-lab-note">NY State construction hourly earnings</div></div>
     </section>
 
-    <div class="grid two u-pt-5">
+    <div class="grid two">
       <div class="card" id="cost-card">
         <div class="sec-head"><h2>Construction cost since 2019</h2><span class="cap">2019 = 100</span></div>
-        <div class="h-sub" id="cost-sub">Materials and labor price levels, each rebased to its 2019 average. The wedge between them is the input mix the City pays for.</div>
-        <div class="chart-box"><canvas id="chart-cost" data-ci-col="Month" data-ci-val="Index"></canvas></div>
-        <div class="reading ci-note ci-note--label" id="cost-reading"></div>
-        <div class="tnote">Two BLS price series, each rebased to its own 2019 twelve-month average = 100. Materials is the national PPI for inputs to construction industries, goods (<code>WPUSI012011</code>), kept national because construction materials trade in national markets. Labor is New York State construction average hourly earnings of production and nonsupervisory employees, not seasonally adjusted (<code>SMU36000002000000008</code>, monthly back to 2004), the State-localized twin of the prior national series. Monthly, no interpolation; the most recent month or two are forward-filled at the last published value until BLS posts them, and New York publishes one month behind the national figure. The blended deflator that drives the adjusted index weights these 60% materials, 40% labor.</div>
+        <p class="ci-read" id="cost-reading"></p>
+        <div class="chart-box tall"><canvas id="chart-cost" data-ci-col="Month" data-ci-val="Index"></canvas></div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Two BLS price series, each rebased to its own 2019 twelve-month average = 100. Materials is the national PPI for inputs to construction industries, goods (<code>WPUSI012011</code>), kept national because construction materials trade in national markets. Labor is New York State construction average hourly earnings of production and nonsupervisory employees, not seasonally adjusted (<code>SMU36000002000000008</code>, monthly back to 2004), the State-localized twin of the prior national series. Monthly, no interpolation; the most recent month or two are forward-filled at the last published value until BLS posts them, and New York publishes one month behind the national figure. The blended deflator that drives the adjusted index weights these 60% materials, 40% labor.</p></details></div>
       </div>
       <div class="card" id="adj-card">
         <div class="sec-head"><h2>Nominal vs cost-adjusted</h2><span class="cap">2019 = 100</span></div>
-        <div class="h-sub" id="adj-sub">The same Concrete Index, before and after discounting each award month by that month's construction-cost level. The shaded band is the cost wedge.</div>
+        <p class="ci-read" id="adj-reading"></p>
         <div class="chart-box tall"><canvas id="chart-adj" data-ci-col="Month" data-ci-val="Index"></canvas></div>
-        <div class="reading ci-note ci-note--label" id="adj-reading"></div>
-        <div class="tnote">For every award month, the new-award dollar value is divided by that month's deflator (deflator ÷ 100), then summed to a trailing-twelve real total before the geometric blend with award count: adjusted = 100 × √[(real-value-TTM ÷ real-value-2019) × (count-TTM ÷ count-2019)], with the deflated total over a window written as Σ over m of nominal_m ÷ (deflator_m ÷ 100). The count component is unchanged from the nominal index. Nominal stays the headline; this adjusted series is disclosed alongside it, not in place of it.</div>
+        <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">For every award month, the new-award dollar value is divided by that month's deflator (deflator ÷ 100), then summed to a trailing-twelve real total before the geometric blend with award count: adjusted = 100 × √[(real-value-TTM ÷ real-value-2019) × (count-TTM ÷ count-2019)], with the deflated total over a window written as Σ over m of nominal_m ÷ (deflator_m ÷ 100). The count component is unchanged from the nominal index. Nominal stays the headline; this adjusted series is disclosed alongside it, not in place of it.</p></details></div>
       </div>
     </div>
   </section>
 
   <section class="grid two">
     <div class="card" id="seasonality">
-      <div class="sec-head"><h2>When the City buys</h2><span class="cap">×AVG MONTH</span></div>
-      <div class="h-sub">Typical share of annual new-award value by month, 2004–2025. 1.0× = an average month.</div>
+      <div class="sec-head"><h2>When the City buys</h2><span class="cap">Against an average month</span></div>
+      <p class="ci-read" id="season-reading"></p>
       <div class="chart-box"><canvas id="chart-season" data-ci-col="Month" data-ci-val="Share of an average month"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="season-reading"></div>
-      <div class="tnote">Each bar is a calendar month's typical share of annual new-award value, computed as the median across years (2004 to 2025) of that month's fraction of its year's total, expressed as a multiple of an even share. 1.0× is an average month; above it the City awards more than its even slice, below it less. Descriptive of the procurement calendar; no other figure on the site is seasonally adjusted.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is a calendar month's typical share of annual new-award value, computed as the median across years (2004 to 2025) of that month's fraction of its year's total, expressed as a multiple of an even share. 1.0× is an average month; above it the City awards more than its even slice, below it less. Descriptive of the procurement calendar; no other figure on the site is seasonally adjusted.</p></details></div>
     </div>
     <div class="card" id="conversion">
-      <div class="sec-head"><h2>How the pipeline converts</h2><span class="cap">PHASE ADVANCEMENT</span></div>
-      <div class="h-sub" id="conv-sub"></div>
+      <div class="sec-head"><h2>How the pipeline converts</h2><span class="cap" id="conv-sub"></span></div>
+      <p class="ci-read" id="conv-reading"></p>
       <table id="tbl-conv">
-        <thead><tr><th>Phase</th><th class="num">Projects tracked</th><th class="num">Advanced</th><th class="num">Held in phase</th></tr></thead>
+        <thead><tr><th>Phase</th><th class="num">Projects</th><th class="num">Advanced</th><th class="num">Held</th></tr></thead>
         <tbody></tbody>
       </table>
-      <div class="reading ci-note ci-note--label" id="conv-reading"></div>
-      <div class="tnote">For each capital-plan phase, the projects tracked across the two most recent plan-to-plan transitions, pooled: how many advanced to a later phase, and how many stayed put. The advancement rate is advanced ÷ projects tracked. It is a structural read of how fast the pipeline matures across the plan, not a schedule for any one project.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">For each capital-plan phase, the projects tracked across the two most recent plan-to-plan transitions, pooled: how many advanced to a later phase, and how many stayed put. The advancement rate is advanced ÷ projects tracked. It is a structural read of how fast the pipeline matures across the plan, not a schedule for any one project.</p></details></div>
     </div>
   </section>
 
   <section class="grid" id="escalation">
     <div class="card">
-      <div class="sec-head"><h2>How project budgets grow</h2><span class="cap">MEDIAN · BY AGENCY</span></div>
-      <div class="h-sub" id="esc-sub"></div>
+      <div class="sec-head"><h2>How project budgets grow</h2><span class="cap" id="esc-sub"></span></div>
+      <p class="ci-read" id="esc-reading"></p>
       <div class="chart-box"><canvas id="chart-esc" data-ci-col="Agency" data-ci-val="Median budget growth"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="esc-reading"></div>
-      <div class="tnote">Each bar is an agency's median project-budget growth across plan snapshots: for projects present in two snapshots, the percentage change in total budget, taken as a median so a single large revision does not dominate. Positive means budgets are being revised up. Nominal dollars, not inflation-adjusted.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is an agency's median project-budget growth across plan snapshots: for projects present in two snapshots, the percentage change in total budget, taken as a median so a single large revision does not dominate. Agencies are shown when at least 30 of their projects match. Positive means budgets are being revised up. Nominal dollars, not inflation-adjusted.</p></details></div>
     </div>
   </section>
 
   <section class="grid" id="scurve">
     <div class="card">
-      <div class="sec-head"><h2>How fast the City pays a contract down</h2><span class="cap" id="scurve-cap">DATED SET · MONTHS SINCE REGISTRATION</span></div>
-      <div class="h-sub">Every dated contract drawn against its own registration month, then averaged into one citywide payment curve, with the busiest agencies overlaid. The vertical reads percent of contract value paid; the horizontal reads months since the contract was registered.</div>
+      <div class="sec-head"><h2>How fast contracts are paid down</h2><span class="cap" id="scurve-cap"></span></div>
+      <p class="ci-read" id="scurve-reading"></p>
       <div id="scurve-unavail"></div>
       <div class="chart-box tall"><canvas id="chart-scurve" data-ci-col="Months since registration" data-ci-val="Paid"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="scurve-reading"></div>
-      <div class="tnote" id="scurve-method">Each dated contract's cumulative dollars paid are read at each month against its registered amount (original amount where the registered figure is missing) and placed at the whole-month index since its registration date. For each integer month the curve averages percent paid across every dated contract that carries a value there, so the contract set behind each point changes as contracts enter and finish; the line is a population average, not one contract's path. Overlay lines are the agencies with the most dated contracts. The horizon is capped at 60 months. Nominal dollars; a floor built on confirmed Checkbook NYC disbursements. Agencies with fewer than 8 dated contracts are not overlaid.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each dated contract's cumulative dollars paid are read at each month against its registered amount (original amount where the registered figure is missing) and placed at the whole-month index since its registration date. For each integer month the curve averages percent paid across every dated contract that carries a value there, so the contract set behind each point changes as contracts enter and finish; the line is a population average, not one contract's path. Overlay lines are the agencies with the most dated contracts. The horizon is capped at 60 months. Nominal dollars; a floor built on confirmed Checkbook NYC disbursements. Agencies with fewer than 8 dated contracts are not overlaid.</p></details></div>
     </div>
   </section>
 
   <section class="grid" id="schedpace">
     <div class="card">
-      <div class="sec-head"><h2>Does the agency pay ahead of or behind schedule</h2><span class="cap" id="schedpace-cap">DATED SET · AGENCY MEANS</span></div>
-      <div class="h-sub">Each point is one agency: how far its contracts have run through their planned schedule against how much of their value has been paid. The diagonal is pay-keeping-pace; above it an agency is paying ahead of where the calendar sits, below it behind.</div>
+      <div class="sec-head"><h2>Payment against the planned schedule</h2><span class="cap" id="schedpace-cap"></span></div>
+      <p class="ci-read" id="schedpace-reading"></p>
       <div id="schedpace-unavail"></div>
       <div class="chart-box tall"><canvas id="chart-schedpace" data-ci-col="Agency" data-ci-val="Value"></canvas></div>
-      <div class="reading ci-note ci-note--label" id="schedpace-reading"></div>
-      <div class="tnote" id="schedpace-method">For each agency's dated contracts, schedule elapsed is time from start date to today as a share of start-to-end, clamped to 0 to 150 percent; paid is percent of value paid to date. The point is the agency mean of each. Contracts missing a start or end date are skipped. The end date is the registered or planned end, not actual completion, so a point below the diagonal can mean a contract running long rather than an agency paying slowly; read this as directional, not a completion measure. Agencies with fewer than 8 dated contracts are omitted.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">For each agency's dated contracts, schedule elapsed is time from start date to today as a share of start-to-end, clamped to 0 to 150 percent; paid is percent of value paid to date. The point is the agency mean of each. Contracts missing a start or end date are skipped. The end date is the registered or planned end, not actual completion, so a point below the diagonal can mean a contract running long rather than an agency paying slowly; read this as directional, not a completion measure. Agencies with fewer than 8 dated contracts are omitted.</p></details></div>
     </div>
   </section>
 
