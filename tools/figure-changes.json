@@ -10,5 +10,10 @@
   {"page":"agencies-dot","figure":"#vel-rank-reading","why":"shallowest backlog now comes from the ten charted agencies"},
   {"page":"agencies-dot","figure":"table tbl-velocity: Citywide Admin Services (DCAS)","why":"median rests on 2 contracts, below the floor of 8"},
   {"page":"agencies-dot","figure":"table tbl-payvel: Department of Citywide Administrative Services","why":"median rests on 2 contracts, below the floor of 8"},
-  {"page":"agencies-dot","figure":"chart chart-payvel","why":"DCAS left out: median rests on 2 contracts"}
+  {"page":"agencies-dot","figure":"chart chart-payvel","why":"DCAS left out: median rests on 2 contracts"},
+  {"page":"awarded","figure":"#series-asof","why":"the release bar is replaced by the source line"},
+  {"page":"awarded","figure":"#asof","why":"one source line; the five-year notice count is dropped"},
+  {"page":"awarded","figure":"#trend-sub","why":"replaced by a reading of the highest and average month"},
+  {"page":"awarded","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"},
+  {"page":"awarded","figure":"#seg-size","why":"the size filter is now a menu; the same sizes are offered"}
 ]

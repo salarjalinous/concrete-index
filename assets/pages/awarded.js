@@ -204,7 +204,7 @@ function esc(s){ const d = document.createElement('div'); d.textContent = String
 const WINDOW_LABEL = { 12:'trailing 12 months', 36:'trailing 3 years', 60:'trailing 5 years' };
 
 /* ================= rendering ================= */
-const COLOR_HARD = '#a8462c', COLOR_REL = '#243b53', GRID = '#e6ddd5';
+const COLOR_HARD = '#243b53', COLOR_REL = '#8c7f75', GRID = '#e6ddd5';
 let charts = {};
 
 Chart.defaults.font.family = "'IBM Plex Mono',monospace";
@@ -217,23 +217,32 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   caretSize:5
 });
 
-function destroyChart(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+/* Draw once, then change the data in place, so a filter never blanks a chart. */
+function draw(key, canvasId, config){
+  const c = charts[key];
+  if(!c){ charts[key] = new Chart(document.getElementById(canvasId), config); return; }
+  c.data = config.data;
+  c.options = config.options;
+  c.update();
+}
+const ANIM = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240 };
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
+const NO_ROWS = 'No awards match these filters.';
 
 function moneyTicks(v){ return fmtMoney(v); }
 
 function renderTrend(rows){
   const s = monthSeries(rows);
-  destroyChart('trend');
   const datasets = [];
   if(state.scope !== 'rel') datasets.push({label:'Construction', data:s.hard, backgroundColor:COLOR_HARD, borderRadius:1, stack:'a'});
   if(state.scope !== 'hard') datasets.push({label:'Related services', data:s.rel, backgroundColor:COLOR_REL, borderRadius:1, stack:'a'});
-  charts.trend = new Chart(document.getElementById('chart-trend'), {
+  draw('trend', 'chart-trend', {
     type:'bar',
     data:{ labels:s.months.map(fmtMonthLabel), datasets },
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{
-        legend:{position:'top', align:'end', labels:{boxWidth:9, boxHeight:9, usePointStyle:true, pointStyle:'rect', font:{family:"'Public Sans',sans-serif",size:12}}},
+        legend:{position:'top', align:'start', labels:{boxWidth:9, boxHeight:9, usePointStyle:true, pointStyle:'rect', font:{family:"'Public Sans',sans-serif",size:12}}},
         tooltip:{callbacks:{label:(c)=> c.dataset.label + ': ' + fmtMoney(c.parsed.y)}}
       },
       scales:{
@@ -242,8 +251,10 @@ function renderTrend(rows){
       }
     }
   });
-  document.getElementById('trend-sub').textContent =
-    'Published award value by month, ' + WINDOW_LABEL[state.windowMonths];
+  const totals = s.months.map((m,i) => s.hard[i] + s.rel[i]);
+  const peak = totals.indexOf(Math.max(...totals));
+  setRead('trend-read', rows.length
+    ? `The highest month was ${ci.fmt(s.months[peak], 'month-long')} at <strong>${fmtMoney(totals[peak])}</strong>. The average month was <strong>${fmtMoney(sum(rows) / s.months.length)}</strong>.` : NO_ROWS);
 }
 
 const AGENCY_SHORT = {
@@ -260,22 +271,21 @@ const AGENCY_SHORT = {
 function agencyLabel(a){ return AGENCY_SHORT[a] || a; }
 
 function renderBarChart(key, canvasId, entries, color){
-  destroyChart(key);
-  charts[key] = new Chart(document.getElementById(canvasId), {
+  draw(key, canvasId, {
     type:'bar',
     data:{
       labels: entries.map(e=>e[0]),
       datasets:[{ data: entries.map(e=>e[1].total), backgroundColor: color, borderRadius:1, barThickness:18 }]
     },
     options:{
-      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{
         legend:{display:false},
         tooltip:{callbacks:{label:(c)=> fmtMoney(c.parsed.x) + ' across ' + fmtInt(entries[c.dataIndex][1].count) + ' awards'}}
       },
       scales:{
         x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:moneyTicks, maxTicksLimit:5}},
-        y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12.5}}}
+        y:{grid:{display:false}, ticks:{autoSkip:false, callback:ci.wrapTick, font:{family:"'Public Sans',sans-serif",size:12.5}}}
       }
     }
   });
@@ -285,18 +295,27 @@ function renderAgencies(rows){
   const entries = [...groupSum(rows, r=>agencyLabel(r.agency)).entries()]
     .sort((a,b)=>b[1].total-a[1].total).slice(0,8);
   renderBarChart('agency','chart-agency', entries, COLOR_HARD);
+  const total = sum(rows);
+  setRead('agency-read', entries.length
+    ? `${esc(entries[0][0])} awarded the most, <strong>${fmtMoney(entries[0][1].total)}</strong>, or ${ci.fmt(entries[0][1].total / total, 'pct')} of the total.` : NO_ROWS);
 }
 
 const BORO_ORDER = ['Brooklyn','Queens','Manhattan','Bronx','Staten Island','Multi-borough','Citywide / Unspecified'];
 function renderBoroughs(rows){
   const g = groupSum(rows, r=>r.borough);
   const entries = BORO_ORDER.filter(b=>g.has(b)).map(b=>[b,g.get(b)]);
-  renderBarChart('boro','chart-boro', entries, COLOR_REL);
+  renderBarChart('boro','chart-boro', entries, COLOR_HARD);
+  const none = g.get('Citywide / Unspecified');
+  setRead('boro-read', !rows.length ? NO_ROWS : none
+    ? `Notices worth <strong>${fmtMoney(none.total)}</strong>, or ${ci.fmt(none.total / sum(rows), 'pct')} of the total, name no borough.`
+    : 'Every notice in this view names at least one borough.');
 }
 
 function renderVendors(rows){
   const entries = [...groupSum(rows, r=>r.vendor).entries()]
     .sort((a,b)=>b[1].total-a[1].total).slice(0,10);
+  setRead('vendor-read', entries.length
+    ? `The ${entries.length === 1 ? 'vendor' : ci.fmt(entries.length, 'int') + ' vendors'} listed won ${ci.fmt(entries.reduce((a,e) => a + e[1].total, 0) / sum(rows), 'pct')} of awarded value.` : NO_ROWS);
   const tb = document.querySelector('#tbl-vendors tbody');
   tb.innerHTML = entries.map(e=>`<tr>
     <td><a class="t-title" href="/contractors/?q=${encodeURIComponent(e[0])}" title="See this contractor's full award history">${esc(e[0])}</a></td>
@@ -311,7 +330,7 @@ function renderRecent(){
   const tb = document.querySelector('#tbl-recent tbody');
   const start = monthBoundary(state.windowMonths), end = monthBoundary(0);
   const recent = state.rows.filter(r => r.day >= start && inScope(r)).slice(0,15);
-  const group = (label, rows) => rows.length ? `<tr class="grp-row"><td colspan="4">${label}</td></tr>` + rows.map(recentRow).join('') : '';
+  const group = (label, rows) => rows.length ? `<tr role="row" class="grp-row"><td role="cell" colspan="4">${label}</td></tr>` + rows.map(recentRow).join('') : '';
   const newer = recent.filter(r => r.day >= end), counted = recent.filter(r => r.day < end);
   tb.innerHTML = newer.length
     ? group('Month in progress · not yet in the totals above', newer) + group('Counted in the totals above', counted)
@@ -319,14 +338,14 @@ function renderRecent(){
 }
 
 function recentRow(r){
-  return `<tr>
-    <td class="mono u-nowrap">${fmtDate(r.date)}</td>
-    <td>
+  return `<tr role="row">
+    <td role="cell" class="mono u-nowrap">${fmtDate(r.date)}</td>
+    <td role="cell">
       <div class="t-title">${esc(r.title)}</div>
       <div class="t-sub">${esc(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div>
     </td>
-    <td>${esc(agencyLabel(r.agency))}</td>
-    <td class="num amt">${fmtMoney(r.amount)}</td>
+    <td role="cell">${esc(agencyLabel(r.agency))}</td>
+    <td role="cell" class="num amt">${fmtMoney(r.amount)}</td>
   </tr>`;
 }
 
@@ -453,10 +472,7 @@ async function showArchivedFallback(){
   }
   const latest = state.rows.length ? state.rows[0].date : null;
   document.getElementById('asof').innerHTML = latest ?
-    `Latest award published <strong>${fmtDate(latest)}</strong> · ${fmtInt(state.rows.length)} construction awards in the trailing five years` : '';
-  if(latest){
-    document.getElementById('series-asof').textContent = fmtDate(latest).toUpperCase();
-  }
+    `Source: <a href="https://data.cityofnewyork.us/City-Government/Recent-Contract-Awards/qyyg-4tf5" target="_blank" rel="noopener">NYC City Record award notices</a>, updated daily. Latest award published <strong>${fmtDate(latest)}</strong>.` : '';
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   if(state.truncated){
@@ -465,9 +481,9 @@ async function showArchivedFallback(){
   }
   let ready = false;
   wireSeg('seg-window','w', '12', v => { state.windowMonths = +v; if(ready) renderAll(); });
-  wireSeg('seg-scope','s', 'all', v => { state.scope = v; if(ready) renderAll(); });
-  wireSeg('seg-type','t', 'all', v => { state.type = v; if(ready) renderAll(); });
-  wireSeg('seg-size','z', 'all', v => { state.size = v; if(ready) renderAll(); });
+  document.getElementById('sel-scope').addEventListener('change', e => { state.scope = e.target.value; renderAll(); });
+  document.getElementById('sel-type').addEventListener('change', e => { state.type = e.target.value; renderAll(); });
+  document.getElementById('sel-size').addEventListener('change', e => { state.size = e.target.value; renderAll(); });
   const sel = document.getElementById('sel-worktype');
   const opts = Object.keys(WT_LEXICON).map(k => `<option value="${k}">${WT_LEXICON[k].label}</option>`).join('');
   sel.innerHTML = '<option value="all">All work types</option>' + opts + '<option value="uncat">Uncategorized</option>';

@@ -47,6 +47,16 @@
     });
   }
 
+  // Category labels break onto two lines when the chart is narrow, instead of
+  // running off its left edge. Use as a y-axis ticks.callback.
+  window.ci.wrapTick = function (v) {
+    var s = String(this.getLabelForValue(v));
+    if (this.chart.width >= 520 || s.length <= 18) return s;
+    var words = s.split(' '), a = '';
+    while (words.length && (!a || (a + ' ' + words[0]).length <= 18)) a = a ? a + ' ' + words.shift() : words.shift();
+    return words.length ? [a, words.join(' ')] : a;
+  };
+
   Chart.register({
     id: 'ciGrammar',
     // The chart frame in ci.js keeps each chart's data table in step.
