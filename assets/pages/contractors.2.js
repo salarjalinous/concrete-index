@@ -370,4 +370,5 @@ function wireControls(){
   document.getElementById('app').style.display = 'block';
   wireControls();
   renderAll();
+  ci.view([{ key:'window', seg:'#seg-window', attr:'data-w' }, { key:'renewals', seg:'#seg-renew', attr:'data-r' }]);
 })();

@@ -334,7 +334,7 @@ function recentRow(r){
       <div class="t-title">${esc(r.title)}</div>
       <div class="t-sub">${esc(r.vendor)} · ${esc(r.method)} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div>
     </td>
-    <td role="cell" class="st-m">${esc(agencyLabel(r.agency))}</td>
+    <td role="cell" class="st-m">${ci.agencyLink(r.agency, agencyLabel(r.agency))}</td>
     <td role="cell" class="num amt st-r">${fmtMoney(r.amount)}</td>
   </tr>`;
 }
@@ -480,4 +480,6 @@ async function showArchivedFallback(){
   sel.addEventListener('change', e => { state.worktype = e.target.value; if(ready) renderAll(); });
   ready = true;
   renderAll();
+  ci.view([{ key:'months', seg:'#seg-window', attr:'data-w' }, { key:'scope', el:'#sel-scope' },
+    { key:'type', el:'#sel-type' }, { key:'size', el:'#sel-size' }, { key:'work', el:'#sel-worktype' }]);
 })();

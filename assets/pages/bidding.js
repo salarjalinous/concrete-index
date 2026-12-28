@@ -247,7 +247,7 @@ function rowHtml(r){
     : r.noDeadline ? '<b class="txt">Not published</b><span>confirm with the agency</span>'
     : `<b>${fmtDate(r.due)}</b><span>${countdown(daysUntil(r.due))}</span>`;
   const title = r.notice ? `<a href="${esc(r.notice)}" rel="noopener">${esc(r.title)}</a>` : esc(r.title);
-  const meta = [r.agency, r.method, r.pin ? 'PIN ' + r.pin : '', TYPES[r.cat]].filter(Boolean).map(esc).join(' · ');
+  const meta = [ci.agencyLink(r.agency), ...[r.method, r.pin ? 'PIN ' + r.pin : '', TYPES[r.cat]].filter(Boolean).map(esc)].join(' · ');
   return `<li class="sol">
       <div class="s-due">${due}</div>
       <div class="s-main">
@@ -320,4 +320,6 @@ function tally(values){
   });
   document.getElementById('csv-link').addEventListener('click', exportCSV);
   render();
+  ci.view([{ key:'q', el:'#q' }, { key:'agency', el:'#f-agency' }, { key:'trade', el:'#f-trade' },
+    { key:'borough', el:'#f-boro' }, { key:'type', el:'#f-scope' }, { key:'new', el:'#f-new' }]);
 })();

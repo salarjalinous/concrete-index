@@ -565,3 +565,6 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
 @media (max-width:1023px){
   main .grid.two{grid-template-columns:1fr}
 }
+/* Links between the site's own records: quiet until pointed at. */
+.ci-xlink{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.ci-xlink:hover{color:var(--accent);text-decoration-color:currentColor}

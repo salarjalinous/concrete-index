@@ -65,6 +65,84 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  /* ================= links that reopen a view =================
+   * ci.view([{ key, el }, { key, seg, attr }, { key, get, set }]) keeps the
+   * page's filters in its address, so a copied link reopens the same view.
+   * Call it once the page's controls hold their options. A value read from the
+   * address is used only when it matches an option or button already on the page;
+   * free text goes into its box, cut to 120 characters. A control at its default
+   * is left out of the address. Returns the function that writes the address,
+   * for a page whose view changes without a click or a keystroke. */
+  var views = [];
+  ci.view = function (spec) {
+    var ctl = spec.map(function (s) {
+      var c = { key: s.key, get: s.get, set: s.set };
+      if (s.el) {
+        var el = document.querySelector(s.el);
+        if (!el) return null;
+        var fire = function (type) { el.dispatchEvent(new Event(type, { bubbles: true })); };
+        if (el.type === 'checkbox') {
+          c.get = function () { return el.checked ? '1' : ''; };
+          c.set = function (v) { if (v === '1' && !el.checked) { el.checked = true; fire('change'); } };
+        } else if (el.tagName === 'SELECT') {
+          c.get = function () { return el.value; };
+          c.set = function (v) {
+            if (el.value === v || !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+            el.value = v; fire('change');
+          };
+        } else {
+          c.get = function () { return el.value.trim(); };
+          c.set = function (v) { el.value = v; fire('input'); };
+        }
+      } else if (s.seg) {
+        var btns = Array.prototype.slice.call(document.querySelectorAll(s.seg + ' button'));
+        c.get = function () { var on = btns.filter(function (b) { return b.classList.contains('on'); })[0]; return on ? on.getAttribute(s.attr) : ''; };
+        c.set = function (v) { var b = btns.filter(function (x) { return x.getAttribute(s.attr) === v; })[0]; if (b && !b.classList.contains('on')) b.click(); };
+      }
+      c.def = s.def !== undefined ? s.def : c.get();
+      return c;
+    }).filter(Boolean);
+    var timer = null, asked = new URLSearchParams(location.search);
+    function write() {
+      clearTimeout(timer); timer = null;
+      var p = new URLSearchParams(location.search);
+      ctl.forEach(function (c) {
+        var v = c.get();
+        if (v && v !== c.def) p.set(c.key, String(v).slice(0, 120)); else p.delete(c.key);
+      });
+      var q = p.toString(), next = location.pathname + (q ? '?' + q : '') + location.hash;
+      if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next);
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(write, 300); }
+    ctl.forEach(function (c) { var v = asked.get(c.key); if (v && c.set) c.set(v.replace(CTRL, '').slice(0, 120)); });
+    ['input', 'change', 'click'].forEach(function (t) { document.addEventListener(t, later); });
+    views.push(write);
+    write();
+    return write;
+  };
+
+  /* ================= links between pages ================= */
+  // City Record and Checkbook NYC agency names, to the capital-plan codes the
+  // Agencies page is keyed by. A name with no entry gets no link.
+  var AGENCY_CODES = {
+    'Design and Construction': 'DDC', 'Transportation': 'DOT', 'Environmental Protection': 'DEP',
+    'Parks and Recreation': 'DPR', 'Citywide Administrative Services': 'DCAS', 'Sanitation': 'DSNY',
+    'Police Department': 'NYPD', 'Housing Preservation and Development': 'HPD', 'Fire Department': 'FDNY',
+    'Correction': 'DOC', 'Health and Mental Hygiene': 'DOHMH', 'Homeless Services': 'DHS',
+    "Administration for Children's Services": 'ACS'
+  };
+  ci.agencyCode = function (name) {
+    var n = String(name || '').trim().replace(/^Department of /, '');
+    return Object.prototype.hasOwnProperty.call(AGENCY_CODES, n) ? AGENCY_CODES[n] : null;
+  };
+  ci.agencyLink = function (name, label) {
+    var code = ci.agencyCode(name), t = ci.esc(label || name);
+    return code ? '<a class="ci-xlink" href="/agencies/?agency=' + code + '">' + t + '</a>' : t;
+  };
+  ci.contractorLink = function (name) {
+    return '<a class="ci-xlink" href="/contractors/?q=' + encodeURIComponent(name) + '">' + ci.esc(name) + '</a>';
+  };
+
   /* ================= number and date formatting =================
    * Each kind is named for what it prints. Kinds ending in "?" return an en
    * dash for null, undefined, or NaN. The page that introduced each format is
@@ -973,6 +1051,7 @@
       var b = mkBtn('Save PDF', 'Save or print this page as a PDF', function () { printing = true; window.print(); });
       b.className = 'pdf-btn';
       var cp = mkBtn('Copy link', 'Copy the address of this view', function () {
+        views.forEach(function (write) { write(); });
         var done = function () { ci.toast('Link copied'); };
         var fail = function () { ci.alert('The link could not be copied. Copy it from the address bar.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, fail); else fail();

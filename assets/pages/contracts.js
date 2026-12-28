@@ -172,8 +172,8 @@ function detailHtml(c){
     : '<div class="detail-chart"><div class="dc-head">Cumulative spend</div><div class="detail-none">' + noCurveMsg + '</div></div>';
   return '<tr class="detail"><td colspan="8"><div class="detail-inner">' +
     '<div class="detail-head">' +
-      '<div><div class="dh-name">' + esc(c.vendor || EN) + '</div>' +
-      '<div class="detail-meta">' + esc(c.agency || EN) + ' &middot; ' + esc(c.category || EN) + ' &middot; awarded by ' + esc(c.award_method || EN) + (c.pin ? ' &middot; PIN ' + esc(c.pin) : '') + '</div>' +
+      '<div><div class="dh-name">' + (c.vendor ? ci.contractorLink(c.vendor) : EN) + '</div>' +
+      '<div class="detail-meta">' + (c.agency ? ci.agencyLink(c.agency) : EN) + ' &middot; ' + esc(c.category || EN) + ' &middot; awarded by ' + esc(c.award_method || EN) + (c.pin ? ' &middot; PIN ' + esc(c.pin) : '') + '</div>' +
       (scopeText(c) ? '<div class="detail-purpose"><span class="dp-label">Scope</span>' + esc(scopeText(c)) + '</div>' : '') +
       '</div>' +
       '<div class="dh-id">' + esc(c.contract_id) + '</div>' +
@@ -399,6 +399,10 @@ function init(payload){
   });
 
   render();
+  ci.view([{ key: 'q', el: '#q' }, { key: 'agency', el: '#f-agency' }, { key: 'category', el: '#f-cat' }, { key: 'sort', el: '#f-sort' },
+    { key: 'id', get: function(){ return state.openId || ''; }, set: function(id){
+      if(state.view.slice(0, ROW_CAP).some(function(c){ return c.contract_id === id; })) toggleDetail(id);
+    } }]);
   ci.stale(state.meta, { slot: document.getElementById('stale-banner') });
 
   document.getElementById('loader').style.display = 'none';
