@@ -500,7 +500,7 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
   .ci-head__row{display:contents}
   .ci-head__tools{order:1;margin-top:var(--s-3)}
   .ci-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3) var(--s-4)}
-  .ci-filter--seg{grid-column:1 / -1}
+  .ci-filter--seg,.ci-filter:only-child{grid-column:1 / -1}
   .ci-filters .seg{display:flex}
   .ci-filters .seg button{flex:1 1 auto;padding-inline:var(--s-2);white-space:nowrap}
   .ci-filters .wt-select{width:100%}
@@ -520,6 +520,7 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
   .ci-stack td.st-h{order:4;text-align:left;font-size:var(--t-body-sm-size);color:var(--muted)}
   .ci-stack td.st-h ~ td.st-h{text-align:right}
   .ci-stack td.st-h ~ td.st-h ~ td.st-h{text-align:left}
+  .ci-stack td.st-h ~ td.st-h ~ td.st-h ~ td.st-h{text-align:right}
   .ci-stack td[data-l]::before{content:attr(data-l) " ";font-family:var(--font-sans)}
   .ci-open .ci-stack td.st-x{display:none}
 }
