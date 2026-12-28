@@ -14,9 +14,7 @@ const state = {
 };
 
 async function getJSON(api, params){
-  const res = await fetch(api + '?' + new URLSearchParams(params), { cache: 'no-cache', headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
-  if(!res.ok) throw new Error('API ' + res.status);
-  return res.json();
+  return ci.getJSON(api, params);
 }
 
 /* ---- phase normalization (same rules as the Pipeline page) ---- */
@@ -119,6 +117,18 @@ async function fetchPlan(){
   }
 }
 
+/* The same state from the nightly plan file (ci.planHistory). */
+function planFromHistory(h){
+  state.periods = h.periods.slice(-SNAPSHOTS).map(p => p.period);
+  state.spendPeriods = h.spend.slice(1-SNAPSHOTS).map(s => ({ label: periodLabel(s.from, s.to), total: s.total, byAgency: new Map(Object.entries(s.by_agency)) }));
+  const last = h.periods[h.periods.length-1];
+  state.pipeline = { total: last.committed.total, byAgency: new Map(Object.entries(last.by_agency).map(([c, v]) => [c, v[0]])) };
+}
+async function loadPlan(){
+  const h = await ci.planHistory().catch(() => null);
+  if(h) planFromHistory(h); else await fetchPlan();
+}
+
 async function fetchAwards(){
   // awards: TTM total + by agency + by quarter, deduped to one row per pin
   // (max contract_amount). Pull rows rather than a server-side sum so the
@@ -169,7 +179,7 @@ const CBK_STALE_H_DEFAULT = 48;
 const CBK_DROP_H_DEFAULT  = 336;   // 14 days
 
 async function fetchCheckbook(){
-  const res = await fetch('/data/checkbook-vendors.json');
+  const res = await ci.fetch('/data/checkbook-vendors.json', { cache: 'no-cache' });
   if(!res.ok) throw new Error('checkbook ' + res.status);
   const d = await res.json();
   const meta = d.meta || null;
@@ -496,7 +506,7 @@ function unavailNote(host){
 }
 
 (async function init(){
-  const [planR, awardsR, cbkR] = await Promise.allSettled([fetchPlan(), fetchAwards(), fetchCheckbook()]);
+  const [planR, awardsR, cbkR] = await Promise.allSettled([loadPlan(), fetchAwards(), fetchCheckbook()]);
   state.planOk = planR.status === 'fulfilled';
   state.awardsOk = awardsR.status === 'fulfilled';
   state.checkbookOk = cbkR.status === 'fulfilled' && state.checkbook.ok;

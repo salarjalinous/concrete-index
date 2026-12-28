@@ -78,7 +78,7 @@ async function fetchAwards(){
     '$order': 'start_date DESC',
     '$limit': String(AWARD_LIMIT)
   });
-  const res = await fetch(`${API}?${params}`, { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
+  const res = await ci.fetch(`${API}?${params}`, { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } });
   if(!res.ok) throw new Error('API ' + res.status);
   const raw = await res.json();
   // Truncation guard: if the returned row count equals the cap, the single-page
@@ -424,7 +424,7 @@ function wireSeg(id, attr, initial, onChange){
    actually shows it. */
 async function showArchivedFallback(){
   try{
-    const res = await fetch('/data/precomputed.json', {cache:'no-store'});
+    const res = await ci.fetch('/data/precomputed.json', {cache: 'no-cache'});
     if(!res.ok) return false;
     const d = await res.json();
     const a = (d && d.awarded_ttm) || {};

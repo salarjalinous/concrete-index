@@ -139,14 +139,63 @@
 
   /* ================= data ================= */
   ci.APP_TOKEN = '3TAzQQPiSG2T4WGWfYYUxxqfJ';
+  /* fetch with one retry, 400 ms later, on a network error, 429, or 5xx: a
+     single dropped response should not blank a section. */
+  ci.fetch = function (url, init) {
+    var again = function () { return new Promise(function (go) { setTimeout(go, 400); }).then(function () { return fetch(url, init); }); };
+    return fetch(url, init).then(function (r) { return r.status === 429 || r.status >= 500 ? again() : r; }, again);
+  };
   ci.getJSON = function (url, params, opts) {
     var u = params ? url + (url.indexOf('?') < 0 ? '?' : '&') + new URLSearchParams(params) : url;
     var headers = (opts && opts.headers) || {};
     if (/^https:\/\/data\.(cityofnewyork\.us|ny\.gov)\//.test(u)) headers['X-App-Token'] = ci.APP_TOKEN;
-    return fetch(u, { headers: headers, cache: opts && opts.cache }).then(function (r) {
+    return ci.fetch(u, { headers: headers, cache: (opts && opts.cache) || 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('API ' + r.status);
       return r.json();
     });
+  };
+
+  /* The capital-plan figures the nightly job computed from every plan period
+     (data/plan-history.json, tools/build-plan-history.js, the same rules as the
+     pages). Rejects when the file is stale or the City has published a newer
+     plan; the caller then computes everything from the live rows, so a page
+     never mixes periods. If only the live check fails, the file stands: it is
+     dated by its own period. */
+  var planHistory = null;
+  ci.planHistory = function () {
+    if (!planHistory) planHistory = Promise.all([
+      ci.getJSON('/data/plan-history.json'),
+      ci.getJSON('https://data.cityofnewyork.us/resource/fb86-vt7u.json', { '$select': 'reporting_period', '$group': 'reporting_period', '$order': 'reporting_period DESC', '$limit': '1' }).catch(function () { return null; })
+    ]).then(function (a) {
+      var h = a[0], live = a[1] && a[1][0] && a[1][0].reporting_period;
+      var age = (Date.now() - new Date(h.meta.generated_at).getTime()) / 3600000;
+      if (!(age <= h.meta.stale_after_hours)) throw new Error('plan-history is stale');
+      if (live && live !== h.latest.period) throw new Error('plan-history is behind the live plan');
+      return h;
+    });
+    return planHistory;
+  };
+
+  /* data/contract-index.json -> { meta, contracts }: every contract without its
+     payment curve. `meta.generated` is the source build, so staleness is judged
+     on the Checkbook pull and not on when it was split. */
+  ci.contractIndex = function () {
+    return ci.getJSON('/data/contract-index.json').then(function (idx) {
+      if (!idx.meta.generated) throw new Error('contract-index has no source date');
+      var meta = {}; for (var k in idx.meta) if (k !== 'generated_at') meta[k] = idx.meta[k];
+      return { meta: meta, contracts: idx.rows.map(function (row) {
+        var o = {};
+        idx.fields.forEach(function (f, j) { var d = idx.dicts[f]; o[f] = d && row[j] != null ? d[row[j]] : row[j]; });
+        return o;
+      }) };
+    });
+  };
+  /* One contract's monthly payment curve, from its shard (lib/contract-core.js shardOf). */
+  ci.contractCurve = function (id) {
+    var h = 0x811c9dc5, s = String(id);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ci.getJSON('/data/contract-detail/' + ('0' + (h % 64).toString(16)).slice(-2) + '.json')
+      .then(function (shard) { return shard[id] ? shard[id].monthly_cumulative : []; });
   };
 
   if (typeof document === 'undefined') return; // Node (tests): formatter only

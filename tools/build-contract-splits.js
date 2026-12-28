@@ -44,10 +44,10 @@ function buildIndex(contracts, meta, now){
     return v;
   }));
   return {
-    meta: { generated_at: iso(now), stale_after_hours: STALE_AFTER_HOURS,
+    meta: { generated_at: iso(now), stale_after_hours: STALE_AFTER_HOURS, generated: meta.generated || null,
       source_as_of: meta.generated || null, source: 'data/contract-search.json (Checkbook NYC), split nightly',
       contracts: contracts.length, fiscal_years: meta.fiscal_years, fiscal_year_ytd: meta.fiscal_year_ytd,
-      fiscal_years_closed: meta.fiscal_years_closed, as_of: meta.as_of,
+      fiscal_years_closed: meta.fiscal_years_closed, as_of: meta.as_of, coverage_notes: meta.coverage_notes || [],
       format: 'rows are arrays in `fields` order; agency, category, award_method hold an index into `dicts`; decode with lib/contract-core.js decodeIndex; has_curve=1 means the detail shard carries monthly_cumulative',
       dropped_fields: [...DROP], shards: C.SHARDS, shard_rule: 'FNV-1a 32-bit of contract_id, mod 64, two hex digits: data/contract-detail/<xx>.json' },
     fields, dicts, rows

@@ -57,7 +57,7 @@
     }
     setText(tag, 'stale, ' + day(iso));
   }
-  function getSame(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
+  function getSame(u) { return ci.fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); }
 
   /* ================= reveals (cairn pacing, native) =================
      Items below the fold start lowered and transparent and rise once, 400ms,
@@ -169,7 +169,7 @@
     var byPin=new Map(), off=0, latest=null;
     function page(){
       var u=API+'?'+new URLSearchParams({'$select':'pin,contract_amount,start_date','$where':where,'$order':'pin','$limit':String(PAGE),'$offset':String(off)});
-      return fetch(u,{headers:{'X-App-Token':TOKEN}}).then(function(r){ if(!r.ok) throw new Error('api'); return r.json(); }).then(function(b){
+      return ci.fetch(u,{headers:{'X-App-Token':TOKEN}}).then(function(r){ if(!r.ok) throw new Error('api'); return r.json(); }).then(function(b){
         for(var i=0;i<b.length;i++){
           var amt=parseFloat(b[i].contract_amount);
           if(!(amt>0)) continue;
@@ -204,7 +204,7 @@
     var where="starts_with(category_description,'Construction') AND contract_amount>0 AND contract_amount<"+MEGA;
     function page(){
       var u=API+'?'+new URLSearchParams({'$select':'pin,contract_amount,start_date,selection_method_description','$where':where,'$order':'pin','$limit':String(PAGE),'$offset':String(off)});
-      return fetch(u,{headers:{'X-App-Token':TOKEN}}).then(function(r){ if(!r.ok) throw new Error('api'); return r.json(); }).then(function(b){
+      return ci.fetch(u,{headers:{'X-App-Token':TOKEN}}).then(function(r){ if(!r.ok) throw new Error('api'); return r.json(); }).then(function(b){
         for(var i=0;i<b.length;i++){ var r=b[i]; var amt=parseFloat(r.contract_amount); if(!(amt>0)||amt>=MEGA) continue; var pin=r.pin||('_np_'+off+'_'+i); var rec={amt:amt,m:r.start_date?r.start_date.slice(0,7):null,cont:isCont(r.selection_method_description)}; var p=byPin.get(pin); if(!p||rec.amt>p.amt) byPin.set(pin,rec); }
         if(b.length>=PAGE && off<400000){ off+=PAGE; return page(); }
       });
@@ -235,7 +235,7 @@
   var AWARD_API = 'https://data.cityofnewyork.us/resource/qyyg-4tf5.json';
   var MEGA = 500e6;
   function bGetJSON(api, params){
-    return fetch(api + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } }).then(function (res) {
+    return ci.fetch(api + '?' + new URLSearchParams(params), { headers: { 'X-App-Token': '3TAzQQPiSG2T4WGWfYYUxxqfJ' } }).then(function (res) {
       if(!res.ok) throw new Error('API ' + res.status);
       return res.json();
     });

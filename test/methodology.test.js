@@ -260,7 +260,7 @@ test('10. Checkbook paid to date: FY label, stale at 49h, dropped at 337h', asyn
     const run = async hours => {
       const state = { checkbook: { paid: 0, ok: false, meta: null, ageHours: null, stale: false } };
       const ctx = H.sandbox(code, { now: gen + hours * 36e5, globals: { state,
-        fetch: async () => ({ ok: true, json: async () => clone(vendors) }) } });
+        ci: { fetch: async () => ({ ok: true, json: async () => clone(vendors) }) } } });
       try{ await ctx.__run(); return { ok: state.checkbook.ok, stale: state.checkbook.stale }; }
       catch(e){ return { dropped: true }; }
     };
