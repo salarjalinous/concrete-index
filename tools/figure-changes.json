@@ -45,5 +45,8 @@
   {"page":"agencies-dot","figure":"#vel-awarded","why":"repeated the awarded tile"},
   {"page":"agencies-dot","figure":"#asof-chart-*","why":"the per-chart date is replaced by the source line in the header"},
   {"page":"agencies-dot","figure":"#boro-cap","why":"plain caption"},
-  {"page":"agencies-dot","figure":"#payvel-cap","why":"plain caption; the table lists each agency"}
+  {"page":"agencies-dot","figure":"#payvel-cap","why":"plain caption; the table lists each agency"},
+  {"page":"regional","figure":"#asof","why":"The header line keeps the snapshot date; the project count it repeated stays in the headline figures."},
+  {"page":"regional","figure":"#asof-chart-sca-boro","why":"The snapshot date is stated once, in the page header."},
+  {"page":"regional","figure":"chart chart-mta-plans","why":"Plan labels shortened to 2005–09; the values are unchanged."}
 ]
