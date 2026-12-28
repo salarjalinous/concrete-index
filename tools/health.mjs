@@ -71,6 +71,20 @@ const local = (u) => u.replace(SITE, base);
 
 // Offline answers for the two data APIs, cut from the committed data files.
 const cache = {};
+const planPeriods = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'plan-history.json'), 'utf8')).periods.map((x) => x.period);
+// The $where clauses the pages send: AND-joined comparisons and starts_with.
+// Anything else is ignored, so a mocked page can show more rows, never fewer.
+function soqlFilter(where) {
+  if (/\b(or|not)\b/i.test(where.replace(/'(?:[^']|'')*'/g, ''))) return () => true;
+  const tests = [];
+  for (const [, f, v] of where.matchAll(/starts_with\((\w+),\s*'([^']*)'\)/g)) tests.push((x) => String(x[f] || '').startsWith(v));
+  for (const [, f, op, v] of where.matchAll(/(\w+)\s*(>=|<=|<|>|=)\s*'((?:[^']|'')*)'/g)) {
+    const want = v.replace(/''/g, "'");
+    tests.push((x) => { const a = String(x[f] || ''); return op === '>=' ? a >= want : op === '<=' ? a <= want : op === '<' ? a < want : op === '>' ? a > want : a === want; });
+  }
+  for (const [, f, op, v] of where.matchAll(/(\w+)\s*(>=|<=|<|>)\s*(\d+(?:\.\d+)?)\b/g)) tests.push((x) => { const a = +x[f], n = +v; return op === '>=' ? a >= n : op === '<=' ? a <= n : op === '<' ? a < n : a > n; });
+  return (x) => tests.every((t) => t(x));
+}
 function mockRows(u) {
   const map = { 'qyyg-4tf5': 'awards.json', 'fb86-vt7u': 'plan-latest.json', '3khw-qi8f': 'solicitations.json' };
   const m = u.pathname.match(/resource\/([a-z0-9-]+)\.json/);
@@ -78,12 +92,13 @@ function mockRows(u) {
   let r = cache[m[1]] ||= JSON.parse(fs.readFileSync(path.join(ROOT, 'data', map[m[1]]), 'utf8'));
   const sel = u.searchParams.get('$select') || '', grp = u.searchParams.get('$group') || '', wh = u.searchParams.get('$where') || '';
   if (m[1] === 'fb86-vt7u') {
-    const PERIODS = ['202509', '202505', '202501', '202409', '202405', '202401'];
+    const PERIODS = [...planPeriods()].reverse();
     if (grp.includes('reporting_period') && !sel.includes('sum(')) return PERIODS.map((p) => ({ reporting_period: p }));
     const pm = wh.match(/reporting_period\s*=\s*'(\d+)'/);
     const P = pm ? pm[1] : PERIODS[0], k = 1 - 0.07 * Math.max(0, PERIODS.indexOf(P));
     r = r.map((x) => ({ ...x, reporting_period: P, spend_to_date: String((parseFloat(x.spend_to_date) || 0) * k) }));
   }
+  if (m[1] !== 'fb86-vt7u') r = r.filter(soqlFilter(wh));
   const lim = +(u.searchParams.get('$limit') || 1000), off = +(u.searchParams.get('$offset') || 0);
   return r.slice(off, off + lim);
 }
