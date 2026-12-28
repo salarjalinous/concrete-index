@@ -7,7 +7,7 @@ const AWARD_API = 'https://data.cityofnewyork.us/resource/qyyg-4tf5.json';
 // other Construction-prefixed category is design/CM professional services. Same
 // split the Briefing uses, so recipients read the same across the site.
 const HARD_CAT = 'Construction/Construction Services';
-const COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
+const COLOR = '#243b53', COLOR_PICK = '#a8462c', GRID = '#e6ddd5';
 
 async function getJSON(api, params){
   return ci.getJSON(api, params);
@@ -458,8 +458,8 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   titleFont:{family:"'Public Sans',sans-serif",weight:'600',size:12}, bodyFont:{family:"'IBM Plex Mono',monospace",size:12},
   caretSize:5
 });
-const charts = {};
-function destroy(k){ if(charts[k]){ charts[k].destroy(); delete charts[k]; } }
+const { draw, ANIM } = ci.live;
+function setRead(id, html){ document.getElementById(id).innerHTML = html; }
 
 /* ================= rendering ================= */
 function shortCat(s){
@@ -476,25 +476,27 @@ function truncTick(s){
 
 function renderTrades(committed){
   const cats = [...committed.byCategory.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
-  destroy('trades');
-  if(!cats.length){ return; }
+  document.querySelector('#trades .chart-box').hidden = !cats.length;
+  if(!cats.length){ setRead('trades-read', 'The plan holds no committed construction budget under this code.'); return; }
+  setRead('trades-read', `${esc(shortCat(cats[0][0]))} is the largest category, <strong>${fmtMoney(cats[0][1])}</strong>, or ${fmtPct(cats[0][1]/committed.total)} of what the agency has committed.`);
   const labels = cats.map(c=>shortCat(c[0]));
-  charts.trades = new Chart(document.getElementById('chart-trades'), {
+  draw('chart-trades', {
     type:'bar',
     data:{ labels, datasets:[{ data: cats.map(c=>c[1]),
-      backgroundColor: COLOR_A, borderRadius:1, barThickness:16 }]},
-    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      backgroundColor: COLOR, borderRadius:1, barThickness:16 }]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false}, tooltip:{callbacks:{
         title: items => (items.length ? labels[items[0].dataIndex] : ''),
         label: c => fmtMoney(c.parsed.x)+' committed' }} },
       scales:{ x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>fmtMoney(v), maxTicksLimit:5}},
                y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12},
-                    callback: function(v){ return truncTick(this.getLabelForValue(v)); }}} } }
+                    callback: function(v){ return this.chart.width < 520 ? ci.wrapTick.call(this, v) : truncTick(this.getLabelForValue(v)); }}} } }
   });
 }
 
 function renderVendors(award){
   const tb = document.querySelector('#tbl-vendors tbody');
+  setRead('recipients-read', '');
   if(award && award.errored){
     tb.innerHTML = '<tr><td colspan="3" class="u-muted u-py-4 u-px-2">The award record did not load, so recipients are not shown.</td></tr>';
     return;
@@ -505,6 +507,8 @@ function renderVendors(award){
   }
   const agg = award.agg;
   if(!agg.byVendor.size){ tb.innerHTML = '<tr><td colspan="3" class="u-muted u-py-4 u-px-2">No construction awards from this agency in the trailing twelve months.</td></tr>'; return; }
+  const lead = [...agg.byVendor.entries()].sort((a,b)=>b[1]-a[1])[0];
+  setRead('recipients-read', `${esc(lead[0])} won the most, ${fmtPct(lead[1]/agg.total)} of the agency's awarded value.`);
   // Split recipients the way the Briefing does: hard construction (bondable work)
   // versus design and construction-management (soft professional services), each
   // ranked on its own dollars so a CM firm is not read as a construction winner.
@@ -529,17 +533,14 @@ function renderVendors(award){
 
 /* per-agency velocity tape for the selected code, off the ported velState. */
 function renderAgencyVelocity(code){
-  const cap = document.getElementById('vel-cap');
   const sec = document.getElementById('velocity-sec');
-  if(!velState.ok){ if(sec) sec.style.display = 'none'; return; }
-  if(sec) sec.style.display = '';
-  cap.textContent = code + ' · PACE';
-  const hsub = document.getElementById('vel-hsub');
-  if(hsub) hsub.innerHTML = 'How fast ' + esc(agencyName(code)) + ' converts funded work to cash. Backlog coverage is its open pipeline divided by its own trailing-year outlays, the demand-side analog of a contractor’s backlog-to-revenue ratio. A higher number means more unspent budget relative to recent spending.';
+  if(!velState.ok){
+    sec.hidden = true;
+    ['vel-spent','vel-coverage'].forEach(id => { document.getElementById(id).textContent = '–'; });
+    return;
+  }
   const row = velState.byCode.get(code) || { pipe:0, sp:0, aw:undefined, yrs:null };
-  document.getElementById('vel-committed').textContent = row.pipe>0 ? fmtMoney(row.pipe) : '–';
   document.getElementById('vel-spent').innerHTML       = fmtSpendCell(row.sp);
-  document.getElementById('vel-awarded').textContent  = (velState.awardsOk && row.aw!==undefined) ? fmtMoney(row.aw) : '–';
   document.getElementById('vel-coverage').textContent = row.yrs!==null ? row.yrs.toFixed(1) + ' yrs' : '–';
 
   const label = agencyLabel(code);
@@ -547,13 +548,17 @@ function renderAgencyVelocity(code){
   if(row.yrs!==null){
     const med = velState.medianYrs;
     const rel = med>0 ? (row.yrs > med*1.5 ? 'a deeper backlog than the typical agency' : (row.yrs < med*0.67 ? 'a shallower backlog than the typical agency' : 'a backlog close to the typical agency')) : 'a measurable backlog';
-    rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} carries <strong>${row.yrs.toFixed(1)} years</strong> of funded work at its current pace of spending, ${rel} (median <strong>${med.toFixed(1)} years</strong> across agencies with a computable ratio). A deep backlog means more unspent budget relative to recent spending. It is not a problem in itself.`;
+    rd.innerHTML = `${esc(label)} carries <strong>${row.yrs.toFixed(1)} years</strong> of funded work at its current pace of spending, ${rel} (median <strong>${med.toFixed(1)} years</strong> across agencies with a computable ratio). A deep backlog means more unspent budget relative to recent spending. It is not a problem in itself.`;
   } else if(row.pipe>0){
-    rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(row.pipe)}</strong> of open pipeline, but its own trailing self-delivered outlay is below the floor for a stable ratio. Its capital work is largely built under another managing agency, chiefly the Department of Design and Construction, so a backlog-coverage figure under this code would be noise rather than a velocity signal.`;
+    rd.innerHTML = `${esc(label)} holds <strong>${fmtMoney(row.pipe)}</strong> of open pipeline, but its own trailing self-delivered outlay is below the floor for a stable ratio. Its capital work is largely built under another managing agency, chiefly the Department of Design and Construction, so a backlog-coverage figure under this code would be noise rather than a velocity signal.`;
   } else {
-    rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} shows little open construction pipeline under its own code in the latest plan snapshot.`;
+    rd.innerHTML = `${esc(label)} shows little open construction pipeline under its own code in the latest plan snapshot.`;
   }
 }
+
+/* Codes behind the ranking chart's bars, so the selected agency can be picked out. */
+let velCharted = [];
+function velBarColors(){ return velCharted.map(c => c === state.selected ? COLOR_PICK : COLOR); }
 
 /* cross-agency backlog ranking chart + the full velocity table (rendered once). */
 function renderVelocityRanking(){
@@ -563,35 +568,36 @@ function renderVelocityRanking(){
   const rows = velState.rows, med = velState.medianYrs;
 
   // full table
-  document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr>
-    <td><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
-    <td class="num amt">${fmtMoney(r.pipe)}</td>
-    <td class="num amt">${fmtSpendCell(r.sp)}</td>
-    <td class="num amt">${(velState.awardsOk && r.aw!==undefined) ? fmtMoney(r.aw) : '–'}</td>
-    <td class="num"><span class="yrs ${r.yrs===null?'':(r.yrs>med*1.5?'slow':(r.yrs<med*.67?'fast':''))}">${r.yrs===null?'–':r.yrs.toFixed(1)}</span></td>
-    <td class="num payvel-cell" data-code="${esc(r.code)}">–</td>
+  document.querySelector('#tbl-velocity tbody').innerHTML = rows.map(r=>`<tr role="row">
+    <td role="cell" class="st-l"><span class="t-title">${esc(agencyLabel(r.code))}</span></td>
+    <td role="cell" class="num amt st-r">${fmtMoney(r.pipe)}</td>
+    <td role="cell" class="num amt st-h" data-l="Spent">${fmtSpendCell(r.sp)}</td>
+    <td role="cell" class="num amt st-h" data-l="Awarded">${(velState.awardsOk && r.aw!==undefined) ? fmtMoney(r.aw) : '–'}</td>
+    <td role="cell" class="num st-h" data-l="Backlog, years">${r.yrs===null?'–':r.yrs.toFixed(1)}</td>
+    <td role="cell" class="num st-h payvel-cell" data-l="Days to 50% paid" data-code="${esc(r.code)}">–</td>
   </tr>`).join('');
+  setRead('vel-table-read', `${fmtInt(rows.length)} agencies have an open construction pipeline in the latest plan.`);
   // The dated-payment column is filled asynchronously by the payment module once
   // the contract file loads; default to an en dash so the row reads cleanly meanwhile.
 
   // backlog-coverage chart: agencies with a computable ratio, top 10 by pipeline
   const charted = rows.filter(r=>r.yrs!==null).slice(0,10);
-  destroy('velrank');
-  charts.velrank = new Chart(document.getElementById('chart-vel-rank'), {
+  velCharted = charted.map(r => r.code);
+  draw('chart-vel-rank', {
     type:'bar',
     data:{ labels: charted.map(r=>agencyLabel(r.code)),
       datasets:[{ data: charted.map(r=>r.yrs), borderRadius:1, barThickness:18,
-        backgroundColor: charted.map(r=> r.yrs>med*1.5 ? '#9e362f' : (r.yrs<med*0.67 ? '#276b45' : '#a8462c')) }]},
-    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        backgroundColor: velBarColors() }]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:ANIM,
       plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.x.toFixed(1)+' years of funded work'}} },
       scales:{ x:{grid:{color:GRID}, border:{display:false}, ticks:{callback:v=>v+' yr', maxTicksLimit:6}},
-               y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12.5}}} } }
+               y:{grid:{display:false}, ticks:{autoSkip:false, callback:ci.wrapTick, font:{family:"'Public Sans',sans-serif",size:12.5}}} } }
   });
 
   const fast = charted.reduce((a,r)=> r.yrs<a.yrs?r:a, {yrs:Infinity});
   const slow = charted.reduce((a,r)=> r.yrs>a.yrs?r:a, {yrs:0});
   document.getElementById('vel-rank-reading').innerHTML =
-    `<strong>Reading:</strong> across agencies with a computable ratio, the median is <strong>${med.toFixed(1)} years</strong> of funded work at the current pace. ${slow.code ? 'Among the ten largest pipelines, '+esc(agencyLabel(slow.code))+' carries the deepest backlog at '+slow.yrs.toFixed(1)+' years, ' : ''}${fast.code ? esc(agencyLabel(fast.code))+' the shallowest at '+fast.yrs.toFixed(1)+'.' : ''} A deep backlog means more unspent budget relative to recent spending. It is not a problem in itself.`;
+    `Across agencies with a computable ratio, the median is <strong>${med.toFixed(1)} years</strong> of funded work at the current pace. ${slow.code ? 'Among the ten largest pipelines, '+esc(agencyLabel(slow.code))+' carries the deepest backlog at '+slow.yrs.toFixed(1)+' years, ' : ''}${fast.code ? esc(agencyLabel(fast.code))+' the shallowest at '+fast.yrs.toFixed(1)+'.' : ''} The selected agency is marked.`;
 }
 
 /* paint the borough map + table for the active scope */
@@ -639,8 +645,14 @@ function renderBorough(focusBoro){
   }).join('');
 
   prov.innerHTML = data.provenance === 'STRUCTURED'
-    ? '<b>Provenance:</b> committed borough is a <b>structured field</b> on the capital plan, the harder source. The citywide / multi-borough / unspecified slice is reported on its own and is not on the map.'
-    : '<b>Provenance:</b> awarded borough is <b>derived from notice text</b> (the softest figure): a community board cue in the description, then a borough name in the title. Anything citywide, multi-borough, or unnamed is its own slice and not on the map.';
+    ? 'Committed borough is a <b>structured field</b> on the capital plan, the harder source. The citywide / multi-borough / unspecified slice is reported on its own and is not on the map.'
+    : 'Awarded borough is <b>derived from notice text</b> (the softest figure): a community board cue in the description, then a borough name in the title. Anything citywide, multi-borough, or unnamed is its own slice and not on the map.';
+
+  const leadB = data.rows.filter(r=>r.borough!==MULTI).sort((a,b)=>b.dollars-a.dollars)[0];
+  const word = state.boroScope === 'committed' ? 'committed' : 'awarded';
+  setRead('boro-read', leadB && leadB.dollars > 0
+    ? `${esc(leadB.borough)} has the most ${word} work tied to one borough, <strong>${fmtMoney(leadB.dollars)}</strong>, or ${fmtPct(leadB.dollars/data.total)} of the agency's ${word} total.`
+    : `No ${word} dollars for this agency are tied to a single borough.`);
 
   // readout: focused borough, else the leading mapped borough
   let focus = focusBoro;
@@ -680,13 +692,14 @@ function paintReadout(boro, data){
     </dl>`;
 }
 
-/* warm ramp accent-soft -> accent */
+/* steel-soft -> navy, the same two ends as the legend */
+const RAMP = ['--steel-soft','--navy'].map(n => {
+  const h = getComputedStyle(document.documentElement).getPropertyValue(n).trim().slice(1);
+  return [0,2,4].map(i => parseInt(h.slice(i, i+2), 16));
+});
 function rampColor(t){
   t = Math.max(0, Math.min(1, t));
-  // accent-soft eadbd4 (234,219,212) -> accent ae4e34 (174,78,52)
-  const r = Math.round(234 + (174-234)*t);
-  const g = Math.round(219 + (78-219)*t);
-  const b = Math.round(212 + (52-212)*t);
+  const [r, g, b] = RAMP[0].map((v, i) => Math.round(v + (RAMP[1][i] - v) * t));
   return `rgb(${r},${g},${b})`;
 }
 
@@ -694,23 +707,8 @@ function rampColor(t){
 async function selectAgency(code){
   state.selected = code;
   const label = agencyLabel(code);
-  const name = agencyName(code);
 
-  // selected-agency banner: full name in serif, code + plan snapshot in mono
-  document.getElementById('ab-full').textContent = name;
-  document.getElementById('ab-code').textContent = code;
-  document.getElementById('ab-asof').innerHTML =
-    'CODE <b>' + esc(code) + '</b> &nbsp;·&nbsp; AS OF <b>' + esc(fmtPeriodLong(state.latestPeriod).toUpperCase()) + '</b> PLAN';
-
-  // per-tile caps, each stamped with the selected agency's short code
-  document.getElementById('funnel-cap').textContent = code + ' · COMMITTED vs AWARDED';
-  document.getElementById('trades-cap').textContent = code + ' · CAPITAL PLAN · DOLLAR-WEIGHTED';
-  document.getElementById('recipients-cap').textContent = code + ' · CITY RECORD · TRAILING YEAR';
-  document.getElementById('boro-cap').textContent = code + ' · DOLLAR-WEIGHTED · 5 BOROUGHS';
-
-  // generic-phrasing swaps: name the live agency where it reads naturally
-  document.getElementById('boro-hsub').innerHTML =
-    'Where ' + esc(name) + "'s work lands across the five boroughs, weighted by dollars rather than project count. The citywide and multi-borough share is its own slice, never spread across the map. Click a borough to read its detail.";
+  document.getElementById('ab-full').textContent = label;
 
   // committed (already loaded, cache it)
   let committed = state.committedCache.get(code);
@@ -721,16 +719,14 @@ async function selectAgency(code){
   document.getElementById('kpi-committed-note').textContent = committed.total>0
     ? 'unspent budget, ' + fmtPeriodLong(state.latestPeriod) + ' plan'
     : (DELIVERED_VIA_DDC.has(code) ? 'work mostly delivered via DDC in the plan' : 'no committed construction budget under this code');
-  document.getElementById('f-committed').textContent = committed.total>0 ? fmtMoney(committed.total) : '–';
 
   renderTrades(committed);
 
   // awarded (lazy, async). show pending state.
   document.getElementById('kpi-awarded').textContent = '…';
-  document.getElementById('f-awarded').textContent = '…';
   document.getElementById('match-note').textContent = CODE_TO_AWARD[code]
-    ? 'maps to City Record · ' + CODE_TO_AWARD[code]
-    : 'no City Record award name maps to this code';
+    ? 'City Record name: ' + CODE_TO_AWARD[code]
+    : 'No City Record award name maps to this agency';
 
   let award;
   try { award = await fetchAwardsFor(code); }
@@ -746,36 +742,24 @@ async function selectAgency(code){
   const awarded = award.ok && award.agg ? award.agg.total : 0;
   document.getElementById('kpi-awarded').textContent = award.ok ? (awarded>0?fmtMoney(awarded):'$0') : '–';
   document.getElementById('kpi-awarded-note').textContent = award.ok
-    ? 'construction awards, trailing 12 months'
+    ? fmtInt(award.agg.count) + ' construction awards, trailing 12 months'
     : (award.errored ? 'award record did not load' : 'no award-ledger name for this agency');
-  document.getElementById('f-awarded').textContent = award.ok ? (awarded>0?fmtMoney(awarded):'$0') : '–';
-  document.getElementById('kpi-count').textContent = award.ok ? fmtInt(award.agg.count) : '–';
-
-  // top recipient share KPI
-  if(award.ok && award.agg.total>0){
-    const top = [...award.agg.byVendor.entries()].sort((a,b)=>b[1]-a[1])[0];
-    document.getElementById('kpi-share').textContent = fmtPct(top[1]/award.agg.total);
-    document.getElementById('kpi-share-note').textContent = 'won by ' + (top[0].length>26 ? top[0].slice(0,26)+'…' : top[0]);
-  } else {
-    document.getElementById('kpi-share').textContent = '–';
-    document.getElementById('kpi-share-note').textContent = award.errored ? 'award record did not load' : 'no awards to rank';
-  }
 
   renderVendors(award);
 
   // funnel reading
   const fr = document.getElementById('funnel-reading');
   if(award.errored){
-    fr.innerHTML = `<strong>Reading:</strong> ${committed.total>0 ? `${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ` : ''}The award record did not load, so there is no awarded figure to set beside it.`;
+    fr.innerHTML = `${committed.total>0 ? `${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ` : ''}The award record did not load, so there is no awarded figure to set beside it.`;
   } else if(committed.total>0 && award.ok && award.agg.total>0){
     const ratio = committed.total/award.agg.total;
-    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget against <strong>${fmtMoney(award.agg.total)}</strong> of construction awards in the last year, roughly ${ratio.toFixed(1)}× as much as it awarded over twelve complete months. The two figures cover different sets of projects, so the difference does not measure work still to be bid.`;
+    fr.innerHTML = `${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget against <strong>${fmtMoney(award.agg.total)}</strong> of construction awards in the last year, roughly ${ratio.toFixed(1)}× as much as it awarded over twelve complete months. The two figures cover different sets of projects, so the difference does not measure work still to be bid.`;
   } else if(committed.total>0 && (!award.ok || award.agg.total===0)){
-    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ${award.ok ? 'No construction awards landed under this agency in the last twelve months; its construction may be procured through another managing agency.' : 'The City Record carries no award name for this agency, so its awarded side reads as unavailable rather than zero.'}`;
+    fr.innerHTML = `${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ${award.ok ? 'No construction awards landed under this agency in the last twelve months; its construction may be procured through another managing agency.' : 'The City Record carries no award name for this agency, so its awarded side reads as unavailable rather than zero.'}`;
   } else if(award.ok && award.agg.total>0){
-    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} awarded <strong>${fmtMoney(award.agg.total)}</strong> of construction in the last year. Its committed line is small under this code because ${DELIVERED_VIA_DDC.has(code)?'its capital work is filed under the building agency in the plan':'most of its budget sits in non-construction categories'}.`;
+    fr.innerHTML = `${esc(label)} awarded <strong>${fmtMoney(award.agg.total)}</strong> of construction in the last year. Its committed line is small under this code because ${DELIVERED_VIA_DDC.has(code)?'its capital work is filed under the building agency in the plan':'most of its budget sits in non-construction categories'}.`;
   } else {
-    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} shows little construction activity on either ledger in this window.`;
+    fr.innerHTML = `${esc(label)} shows little construction activity on either ledger in this window.`;
   }
 
   // borough
@@ -783,6 +767,8 @@ async function selectAgency(code){
 
   // velocity (per-agency tape, off the ported velState)
   renderAgencyVelocity(code);
+  const rank = Chart.getChart('chart-vel-rank');
+  if(rank){ rank.data.datasets[0].backgroundColor = velBarColors(); rank.update(); }
 }
 
 /* ================= controls ================= */
@@ -791,10 +777,10 @@ function wireControls(){
   sel.innerHTML = state.agencyCodes.map(c=>`<option value="${esc(c)}">${esc(agencyLabel(c))}</option>`).join('');
   sel.addEventListener('change', ()=>selectAgency(sel.value));
 
-  document.querySelectorAll('#boro-seg .seg-btn').forEach(btn=>{
+  document.querySelectorAll('#boro-seg button').forEach(btn=>{
     btn.addEventListener('click', ()=>{
       state.boroScope = btn.getAttribute('data-scope');
-      document.querySelectorAll('#boro-seg .seg-btn').forEach(b=>b.classList.toggle('on', b===btn));
+      document.querySelectorAll('#boro-seg button').forEach(b=>b.classList.toggle('on', b===btn));
       renderBorough(null);
     });
   });
@@ -824,13 +810,12 @@ function wireControls(){
   const def = state.agencyCodes.includes('DEP') ? 'DEP' : state.agencyCodes[0];
   const throughMonth = ci.fmt(isoCompleteMonthBoundary(1), 'month-long');
   document.getElementById('asof').innerHTML =
-    `Capital plan through <strong>${fmtPeriodLong(state.latestPeriod)}</strong> · awards through ${throughMonth} · select an agency to repaint the page`;
-  document.getElementById('series-asof').textContent = fmtPeriodLong(state.latestPeriod).toUpperCase();
+    `Sources: <a href="/sources/">capital plan, City Record and Checkbook NYC</a>. Plan of <strong>${fmtPeriodLong(state.latestPeriod)}</strong>, awards through <strong>${throughMonth}</strong>.`;
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   wireControls();
   // seed the segmented control active state
-  document.querySelector('#boro-seg .seg-btn[data-scope="committed"]').classList.add('on');
+  document.querySelector('#boro-seg button[data-scope="committed"]').classList.add('on');
   document.getElementById('agency').value = def;
   renderVelocityRanking();
   await selectAgency(def);
@@ -851,7 +836,7 @@ function wireControls(){
   var LIVE_URL = '/data/contract-search.json';
   var SAMPLE_URL = '/data/contract-search.sample.json';
   var MIN_AGENCY_N = 8;
-  var PV_A = '#a8462c', PV_GRID = '#e6ddd5';
+  var PV_A = '#243b53', PV_GRID = '#e6ddd5';
   var pvCharts = {};
   function pvDestroy(k){ if(pvCharts[k]){ pvCharts[k].destroy(); delete pvCharts[k]; } }
   function escv(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
@@ -946,19 +931,18 @@ function wireControls(){
         scales: { x: { grid: { color: PV_GRID }, border: { display: false },
             title: { display: true, text: 'median days to 50% paid', color: '#766a60', font: { family: "'IBM Plex Mono',monospace", size: 12 } },
             ticks: { maxTicksLimit: 6, callback: function(v){ return v + 'd'; } } },
-          y: { grid: { display: false }, ticks: { autoSkip: false, font: { family: "'Public Sans',sans-serif", size: 12.5 } } } } }
+          y: { grid: { display: false }, ticks: { autoSkip: false, callback: ci.wrapTick, font: { family: "'Public Sans',sans-serif", size: 12.5 } } } } }
     });
     // table
     document.querySelector('#tbl-payvel tbody').innerHTML = rows.map(function(r){
-      return '<tr><td><span class="t-title">' + escv(r.agency) + '</span></td>'
-        + '<td class="num">' + r.n + '</td>'
-        + '<td class="num">' + (r.medLag != null ? Math.round(r.medLag) : '–') + '</td>'
-        + '<td class="num amt">' + (r.med50 != null ? Math.round(r.med50) : '– <span class="t-sub">' + r.n50 + ' of ' + r.n + ' have reached it</span>') + '</td></tr>';
+      return '<tr role="row"><td role="cell" class="st-l"><span class="t-title">' + escv(r.agency) + '</span></td>'
+        + '<td role="cell" class="num st-h" data-l="Contracts">' + r.n + '</td>'
+        + '<td role="cell" class="num st-h" data-l="First payment, days">' + (r.medLag != null ? Math.round(r.medLag) : '–') + '</td>'
+        + '<td role="cell" class="num amt st-r">' + (r.med50 != null ? Math.round(r.med50) : '– <span class="t-sub">' + r.n50 + ' of ' + r.n + ' have reached it</span>') + '</td></tr>';
     }).join('');
-    document.getElementById('payvel-cap').textContent = 'DATED SET · ' + rows.length + ' AGENCIES';
     var fastest = charted[0], slowest = charted[charted.length - 1];
     var rd = document.getElementById('payvel-reading');
-    if(rd && fastest) rd.innerHTML = '<strong>Reading:</strong> among agencies with enough dated contracts, '
+    if(rd && fastest) rd.innerHTML = 'Among agencies with enough dated contracts, '
       + '<strong>' + escv(shortAgency(fastest.agency)) + '</strong> reaches half paid fastest at about <strong>'
       + Math.round(fastest.med50) + ' days</strong>' + (slowest && slowest !== fastest
         ? ', and <strong>' + escv(shortAgency(slowest.agency)) + '</strong> slowest at about <strong>' + Math.round(slowest.med50) + ' days</strong>'
