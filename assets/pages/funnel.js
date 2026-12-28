@@ -509,8 +509,9 @@ function unavailNote(host){
     return;
   }
   const latest = state.periods[state.periods.length-1];
+  const throughMonth = ci.fmt(isoCompleteMonthBoundary(1), 'month-long');
   document.getElementById('asof').innerHTML =
-    `Capital plan through <strong>${fmtPeriodLong(latest)}</strong> · awards through today · spending measured across ${state.spendPeriods.length} plan-to-plan periods`;
+    `Capital plan through <strong>${fmtPeriodLong(latest)}</strong> · awards through ${throughMonth} · spending measured across ${state.spendPeriods.length} plan-to-plan periods`;
   document.getElementById('series-asof').textContent = fmtPeriodLong(latest).toUpperCase();
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';

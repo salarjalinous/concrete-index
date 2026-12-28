@@ -482,7 +482,7 @@ function renderCheckbook(grp, awardNotice){
     + `<div class="rd-note">Value of this group's contracts registered with the Comptroller${span?(', '+span):''}${agencyTxt?(', across '+agencyTxt):''}. A separate measure from the award notice, not a sum of it.</div></div>`
     + `<div class="rd flag"><div class="rd-label">Paid to date (Checkbook)</div>`
     + `<div class="rd-value">${fmtMoney(cbk.paid)}</div>`
-    + `<div class="rd-note">Amount the City has disbursed against those registered contracts so far. Lower than registered while work is in progress.</div>`
+    + `<div class="rd-note">Amount the City has disbursed against those registered contracts so far.</div>`
     + `<p class="vendor-note">Cumulative City payments${cbkFYShort() ? (' ' + esc(cbkFYShort())) : ''}. Not percent complete, not a financial statement.</p></div>`;
   note.textContent = disclosure;
 }

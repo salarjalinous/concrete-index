@@ -483,6 +483,10 @@ function renderTrades(committed){
 
 function renderVendors(award){
   const tb = document.querySelector('#tbl-vendors tbody');
+  if(award && award.errored){
+    tb.innerHTML = '<tr><td colspan="3" class="u-muted u-py-4 u-px-2">The award record did not load, so recipients are not shown.</td></tr>';
+    return;
+  }
   if(!award || !award.ok){
     tb.innerHTML = '<tr><td colspan="3" class="u-muted u-py-4 u-px-2">No City Record award name maps to this agency, so its recipients cannot be read from the award ledger. See the methodology note on agency matching.</td></tr>';
     return;
@@ -519,7 +523,7 @@ function renderAgencyVelocity(code){
   if(sec) sec.style.display = '';
   cap.textContent = code + ' · PACE';
   const hsub = document.getElementById('vel-hsub');
-  if(hsub) hsub.innerHTML = 'How fast ' + esc(agencyName(code)) + ' converts funded work to cash. Backlog coverage is its open pipeline divided by its own trailing-year outlays, the demand-side analog of a contractor’s backlog-to-revenue ratio. A higher number means more funded work stacked behind the same delivery capacity.';
+  if(hsub) hsub.innerHTML = 'How fast ' + esc(agencyName(code)) + ' converts funded work to cash. Backlog coverage is its open pipeline divided by its own trailing-year outlays, the demand-side analog of a contractor’s backlog-to-revenue ratio. A higher number means more unspent budget relative to recent spending.';
   const row = velState.byCode.get(code) || { pipe:0, sp:0, aw:undefined, yrs:null };
   document.getElementById('vel-committed').textContent = row.pipe>0 ? fmtMoney(row.pipe) : '–';
   document.getElementById('vel-spent').innerHTML       = fmtSpendCell(row.sp);
@@ -531,7 +535,7 @@ function renderAgencyVelocity(code){
   if(row.yrs!==null){
     const med = velState.medianYrs;
     const rel = med>0 ? (row.yrs > med*1.5 ? 'a deeper backlog than the typical agency' : (row.yrs < med*0.67 ? 'a shallower backlog than the typical agency' : 'a backlog close to the typical agency')) : 'a measurable backlog';
-    rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} carries <strong>${row.yrs.toFixed(1)} years</strong> of funded work at its current pace of spending, ${rel} (median <strong>${med.toFixed(1)} years</strong> across agencies with a computable ratio). A deep backlog is funded work waiting on delivery capacity, not a problem in itself; it is where future awards and bonding demand are most concentrated.`;
+    rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} carries <strong>${row.yrs.toFixed(1)} years</strong> of funded work at its current pace of spending, ${rel} (median <strong>${med.toFixed(1)} years</strong> across agencies with a computable ratio). A deep backlog means more unspent budget relative to recent spending. It is not a problem in itself.`;
   } else if(row.pipe>0){
     rd.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(row.pipe)}</strong> of open pipeline, but its own trailing self-delivered outlay is below the floor for a stable ratio. Its capital work is largely built under another managing agency, chiefly the Department of Design and Construction, so a backlog-coverage figure under this code would be noise rather than a velocity signal.`;
   } else {
@@ -572,10 +576,10 @@ function renderVelocityRanking(){
                y:{grid:{display:false}, ticks:{autoSkip:false, font:{family:"'Public Sans',sans-serif",size:12.5}}} } }
   });
 
-  const fast = rows.filter(r=>r.yrs!==null).reduce((a,r)=> r.yrs<a.yrs?r:a, {yrs:Infinity});
+  const fast = charted.reduce((a,r)=> r.yrs<a.yrs?r:a, {yrs:Infinity});
   const slow = charted.reduce((a,r)=> r.yrs>a.yrs?r:a, {yrs:0});
   document.getElementById('vel-rank-reading').innerHTML =
-    `<strong>Reading:</strong> across agencies with a computable ratio, the median is <strong>${med.toFixed(1)} years</strong> of funded work at the current pace. ${slow.code ? esc(agencyLabel(slow.code))+' carries the deepest backlog at '+slow.yrs.toFixed(1)+' years, ' : ''}${fast.code ? esc(agencyLabel(fast.code))+' the shallowest at '+fast.yrs.toFixed(1)+'.' : ''} A deep backlog is funded work waiting on delivery capacity, not a problem in itself; it is where future awards and bonding demand are most concentrated.`;
+    `<strong>Reading:</strong> across agencies with a computable ratio, the median is <strong>${med.toFixed(1)} years</strong> of funded work at the current pace. ${slow.code ? 'Among the ten largest pipelines, '+esc(agencyLabel(slow.code))+' carries the deepest backlog at '+slow.yrs.toFixed(1)+' years, ' : ''}${fast.code ? esc(agencyLabel(fast.code))+' the shallowest at '+fast.yrs.toFixed(1)+'.' : ''} A deep backlog means more unspent budget relative to recent spending. It is not a problem in itself.`;
 }
 
 /* paint the borough map + table for the active scope */
@@ -718,20 +722,20 @@ async function selectAgency(code){
 
   let award;
   try { award = await fetchAwardsFor(code); }
-  catch(e){ award = {ok:true, agg:{total:0,count:0,byBorough:new Map(),byVendor:new Map(),largestBoro:new Map()}, errored:true}; }
+  catch(e){ award = {ok:false, agg:null, errored:true}; }
   // ignore a stale async return if the user moved on
   if(state.selected !== code) return;
-  // A failed award query is disclosed, not passed off as a quiet zero.
+  // A failed award query is disclosed and its figures left blank, not passed off as zero.
   ci.banner(document.getElementById('agency-alert'), award.errored ? { alert: true,
     title: 'Couldn’t reach NYC Open Data.',
-    text: 'The award record for this agency did not load, so its awarded figures below read as zero. Committed figures from the capital plan are unaffected.',
+    text: 'The award record for this agency did not load, so its awarded figures below are blank. Committed figures from the capital plan are unaffected.',
     retry: () => selectAgency(code) } : null);
 
   const awarded = award.ok && award.agg ? award.agg.total : 0;
   document.getElementById('kpi-awarded').textContent = award.ok ? (awarded>0?fmtMoney(awarded):'$0') : '–';
   document.getElementById('kpi-awarded-note').textContent = award.ok
     ? 'construction awards, trailing 12 months'
-    : 'no award-ledger name for this agency';
+    : (award.errored ? 'award record did not load' : 'no award-ledger name for this agency');
   document.getElementById('f-awarded').textContent = award.ok ? (awarded>0?fmtMoney(awarded):'$0') : '–';
   document.getElementById('kpi-count').textContent = award.ok ? fmtInt(award.agg.count) : '–';
 
@@ -742,16 +746,18 @@ async function selectAgency(code){
     document.getElementById('kpi-share-note').textContent = 'won by ' + (top[0].length>26 ? top[0].slice(0,26)+'…' : top[0]);
   } else {
     document.getElementById('kpi-share').textContent = '–';
-    document.getElementById('kpi-share-note').textContent = 'no awards to rank';
+    document.getElementById('kpi-share-note').textContent = award.errored ? 'award record did not load' : 'no awards to rank';
   }
 
   renderVendors(award);
 
   // funnel reading
   const fr = document.getElementById('funnel-reading');
-  if(committed.total>0 && award.ok && award.agg.total>0){
+  if(award.errored){
+    fr.innerHTML = `<strong>Reading:</strong> ${committed.total>0 ? `${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ` : ''}The award record did not load, so there is no awarded figure to set beside it.`;
+  } else if(committed.total>0 && award.ok && award.agg.total>0){
     const ratio = committed.total/award.agg.total;
-    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget against <strong>${fmtMoney(award.agg.total)}</strong> of construction awards in the last year, roughly ${ratio.toFixed(1)}× as much funded work as it has put on the street over twelve months. That gap is the runway of work yet to reach bid.`;
+    fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget against <strong>${fmtMoney(award.agg.total)}</strong> of construction awards in the last year, roughly ${ratio.toFixed(1)}× as much as it awarded over twelve complete months. The two figures cover different sets of projects, so the difference does not measure work still to be bid.`;
   } else if(committed.total>0 && (!award.ok || award.agg.total===0)){
     fr.innerHTML = `<strong>Reading:</strong> ${esc(label)} holds <strong>${fmtMoney(committed.total)}</strong> of unspent committed budget in the plan. ${award.ok ? 'No construction awards landed under this agency in the last twelve months; its construction may be procured through another managing agency.' : 'The City Record carries no award name for this agency, so its awarded side reads as unavailable rather than zero.'}`;
   } else if(award.ok && award.agg.total>0){
@@ -804,8 +810,9 @@ function wireControls(){
 
   // default to a high-volume agency: prefer DEP if present, else the largest committed
   const def = state.agencyCodes.includes('DEP') ? 'DEP' : state.agencyCodes[0];
+  const throughMonth = ci.fmt(isoCompleteMonthBoundary(1), 'month-long');
   document.getElementById('asof').innerHTML =
-    `Capital plan through <strong>${fmtPeriodLong(state.latestPeriod)}</strong> · awards through today · select an agency to repaint the page`;
+    `Capital plan through <strong>${fmtPeriodLong(state.latestPeriod)}</strong> · awards through ${throughMonth} · select an agency to repaint the page`;
   document.getElementById('series-asof').textContent = fmtPeriodLong(state.latestPeriod).toUpperCase();
   document.getElementById('loader').style.display = 'none';
   document.getElementById('app').style.display = 'block';
@@ -864,15 +871,22 @@ function wireControls(){
     (arr || []).forEach(function(x){ var k = keyFn(x); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
     return m;
   }
+  /* A median is published only when at least MIN_AGENCY_N contracts reached the
+     mark it measures; contracts that have not are left out of it. */
+  function floored(list, field){
+    var v = list.map(function(c){ return c[field]; }).filter(function(x){ return x != null && !isNaN(x); });
+    return { n: v.length, med: v.length >= MIN_AGENCY_N ? median(v) : null };
+  }
   /* TILE 1: per-agency median first-payment lag + median days-to-50%, n>=floor */
   function agencyVelocity(cs){
     var swept = sweptContracts(cs);
     var rows = [];
     groupBy(swept, function(c){ return c.agency || '–'; }).forEach(function(list, agency){
       if(list.length < MIN_AGENCY_N) return;
+      var half = floored(list, 'days_to_50pct_paid');
       rows.push({ agency: agency, n: list.length,
-        medLag: median(list.map(function(c){ return c.first_payment_lag_days; })),
-        med50: median(list.map(function(c){ return c.days_to_50pct_paid; })) });
+        medLag: floored(list, 'first_payment_lag_days').med,
+        med50: half.med, n50: half.n });
     });
     rows.sort(function(a,b){
       if(a.med50 == null && b.med50 == null) return 0;
@@ -887,7 +901,7 @@ function wireControls(){
     var swept = sweptContracts(cs);
     var out = new Map();
     groupBy(swept, function(c){ return c.agency || '–'; }).forEach(function(list, agency){
-      out.set(agency, list.length >= MIN_AGENCY_N ? median(list.map(function(c){ return c.days_to_50pct_paid; })) : null);
+      out.set(agency, floored(list, 'days_to_50pct_paid').med);
     });
     return out;
   }
@@ -927,7 +941,7 @@ function wireControls(){
       return '<tr><td><span class="t-title">' + escv(r.agency) + '</span></td>'
         + '<td class="num">' + r.n + '</td>'
         + '<td class="num">' + (r.medLag != null ? Math.round(r.medLag) : '–') + '</td>'
-        + '<td class="num amt">' + (r.med50 != null ? Math.round(r.med50) : '–') + '</td></tr>';
+        + '<td class="num amt">' + (r.med50 != null ? Math.round(r.med50) : '– <span class="t-sub">' + r.n50 + ' of ' + r.n + ' have reached it</span>') + '</td></tr>';
     }).join('');
     document.getElementById('payvel-cap').textContent = 'DATED SET · ' + rows.length + ' AGENCIES';
     var fastest = charted[0], slowest = charted[charted.length - 1];

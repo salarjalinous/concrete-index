@@ -265,12 +265,6 @@ function compose(){
     ['Backlog coverage', D.planOk && D.coverage ? D.coverage.toFixed(1)+' yrs' : '–', "Market-level: City open pipeline over trailing capital-plan Spent. Not any firm's backlog."]
   ].map(([l,v,n],i)=>`<div class="kpi${i===0?' hl':''}"><div class="k-label">${l}</div><div class="k-value">${v}</div>${n?`<div class="k-note">${n}</div>`:''}</div>`).join('');
 
-  const market = D.awardDelta!==null && D.awardDelta<=-15 ?
-    `For contractors, the near-term market is thinner: fewer and smaller opportunities are reaching bid. For the City, the same numbers read as a widening gap between what is funded and what is getting built.` :
-    D.awardDelta!==null && D.awardDelta>=15 ?
-    `For contractors, the near-term market is expanding: more work is reaching bid, and capacity will be the binding constraint.` :
-    `For contractors, the near-term market is steady, with opportunity concentrated in the agencies driving the current award flow.`;
-
   const blocks = [];
   if(D.awardsOk){
     blocks.push(`<h2>The award market</h2><p>New York City agencies awarded ${num(fmtMoney(D.awardTTM))} of new construction and construction-services work over the trailing twelve months, across ${num(fmtInt(D.awardCount))} contract awards. That is a new-work total: renewals and extensions of existing contracts are held out, as are single awards of $500M and up. Award volume has ${trendWord(D.awardDelta)}, ${D.awardDelta!==null ? num((D.awardDelta>=0?'+':'−')+fmtPct(D.awardDelta)) + ' versus the preceding twelve months' : 'with no prior-year comparison available'}. Hard construction makes up ${num(fmtPct(D.hardShare))} of awarded value; design, engineering, and construction management make up the rest. ${D.topAwardAgency.agency_name ? esc(capFirst(AWARD_AGENCY_SHORT[D.topAwardAgency.agency_name]||D.topAwardAgency.agency_name))+' is the busiest buyer, accounting for '+num(fmtPct(D.topAwardShare))+' of trailing-year award value.' : ''}</p>`);
@@ -279,7 +273,7 @@ function compose(){
   }
   if(D.planOk){
     blocks.push(`<h2>The pipeline behind it</h2><p>Behind the award market sits a funded pipeline of ${num(fmtMoney(D.pipe))}, budgets committed to ${num(fmtInt(D.pipeCount))} open capital projects in the City's ${latestPlan} plan that have not yet been spent. ${num(fmtPct(D.pipe>0?D.pipePre/D.pipe*100:0))} of that money is attached to projects still in pre-construction (pending, pre-design, design, or procurement): demand that has not yet reached the market. ${D.topPipeAgency ? esc(capFirst(AGENCY_FULL[D.topPipeAgency[0]]||D.topPipeAgency[0]))+' holds the largest share of the pipeline at '+num(fmtMoney(D.topPipeAgency[1]))+'.' : ''}</p>`);
-    blocks.push(`<h2>The pace of conversion</h2><p>Capital-plan Spent, measured as outlays between plan snapshots, totaled ${num(fmtMoney(D.spendTTM))} over the trailing year. That is not the same ledger as Paid (Checkbook), which counts disbursements on registered construction contracts at a different scope. ${D.coverage!=null ? `At that pace, the current funded pipeline represents ${num(D.coverage.toFixed(1)+' years')} of work, the demand-side equivalent of a contractor's backlog ratio. ${D.pipe>0 ? `The ratio includes the ${num(fmtPct(D.pipePre/D.pipe*100))} of pipeline dollars still in pre-construction. ` : ''}` : `Trailing-year spend is not yet measurable from the plan snapshots, so a backlog-coverage ratio is not shown. `}${D.awardsOk ? market : ''}</p>`);
+    blocks.push(`<h2>The pace of conversion</h2><p>Capital-plan Spent, measured as outlays between plan snapshots, totaled ${num(fmtMoney(D.spendTTM))} over the trailing year. That is not the same ledger as Paid (Checkbook), which counts disbursements on registered construction contracts at a different scope. ${D.coverage!=null ? `At that pace, the current funded pipeline represents ${num(D.coverage.toFixed(1)+' years')} of work, the demand-side equivalent of a contractor's backlog ratio. ${D.pipe>0 ? `The ratio includes the ${num(fmtPct(D.pipePre/D.pipe*100))} of pipeline dollars still in pre-construction. ` : ''}` : `Trailing-year spend is not yet measurable from the plan snapshots, so a backlog-coverage ratio is not shown.`}</p>`);
   } else {
     blocks.push(`<h2>The pipeline behind it</h2>${unavailNote('OMB capital plan')}`);
   }
