@@ -68,14 +68,26 @@
   }
 
   /* n dots per lane: fx in [0,1) along the lane, evenly spaced with jitter;
-     fy in [0,1] across the band's thickness. */
-  function dotSeeds(laneIndex, n) {
-    var r = prng(0x51CA + laneIndex * 7919), fx = [], fy = [];
-    for (var i = 0; i < n; i++) {
+     y in CSS px from the band's top. Dots ride on evenly spaced tracks, about
+     TRACK px apart, and each takes the track that has been empty longest or
+     nearly so, so no dot sits on another's streak. */
+  var TRACK = 5;
+  function dotSeeds(laneIndex, n, h) {
+    var r = prng(0x51CA + laneIndex * 7919), fx = [], y = [];
+    var tracks = Math.max(1, Math.floor(h / TRACK)), last = [], first = [], i, t;
+    for (t = 0; t < tracks; t++) last.push(-1 - r());
+    for (i = 0; i < n; i++) {
+      var free = last.map(function (x, k) { return k; }).sort(function (p, q) { return last[p] - last[q]; });
+      // lanes wrap, so the last dots also keep clear of the first on their track
+      var clear = free.filter(function (k) { return first[k] == null || first[k] + n - i >= tracks * 0.6; });
+      if (clear.length) free = clear;
+      t = free[Math.floor(r() * Math.min(free.length, Math.ceil(tracks / 3)))];
+      if (first[t] == null) first[t] = i;
+      last[t] = i;
       fx.push((i + 0.15 + 0.7 * r()) / n);
-      fy.push(r());
+      y.push((t + 0.5) * h / tracks);
     }
-    return { fx: fx, fy: fy };
+    return { fx: fx, y: y };
   }
 
   /* lanes: [{ id, value }] in display order. opts: { viewportW, mobile }.

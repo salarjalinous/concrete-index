@@ -139,7 +139,7 @@
       canvas = document.createElement('canvas');
       canvas.className = 'flow__canvas';
       canvas.setAttribute('aria-hidden', 'true');
-      parts = P.create(canvas, { speed: isMobile() ? 30 : 36, ink: css('--ink', '#201611'), paper: css('--paper', '#f7f3ef') });
+      parts = P.create(canvas, { speed: isMobile() ? 72 : 96, color: css('--paper', '#f7f3ef') });
       placeParticles();
       fig.classList.add('is-animating');
       if ('IntersectionObserver' in window) {
@@ -165,8 +165,8 @@
       lay.lanes.forEach(function (g, i) {
         var svg = fig.querySelector('#lane-' + g.id + ' .flow-band');
         if (!svg || g.missing) return;
-        var r = svg.getBoundingClientRect(), seeds = L.dotSeeds(i, g.dots);
-        geo.push({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: g.h, n: g.dots, fx: seeds.fx, fy: seeds.fy, thin: g.h < 5 });
+        var r = svg.getBoundingClientRect(), seeds = L.dotSeeds(i, g.dots, g.h);
+        geo.push({ x: r.left - box.left, y: r.top - box.top, w: r.width, h: g.h, n: g.dots, fx: seeds.fx, dy: seeds.y });
       });
       parts.size(box.width, box.height);
       parts.setLanes(geo);

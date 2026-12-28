@@ -45,7 +45,6 @@
 .flow-hatch{stroke:var(--navy);stroke-width:1.2}
 .flow-band__edge{fill:none}
 .flow-band__dots circle{fill:var(--paper)}
-.flow-band.is-thin .flow-band__dots circle{fill:var(--ink)}
 .flow.is-animating .flow-band__dots,.flow-lane.is-split .flow-band__dots{visibility:hidden}
 .flow-band__split{display:none}
 .flow-lane.is-split .flow-band__split{display:inline}

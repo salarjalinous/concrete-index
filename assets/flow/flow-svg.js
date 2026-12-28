@@ -35,7 +35,7 @@
     if (lane.missing || geo.missing) return '';
     var h = r2(geo.h), out = [];
     var label = lane.name + ' band, ' + fmt(lane.value, 'money') + ' on the shared scale' + (geo.hatched ? ', drawn at the 2px minimum' : '');
-    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') + (geo.h < 5 ? ' is-thin' : '') +
+    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') +
       '" width="100%" height="' + h + '" role="img" aria-label="' + esc(label) + '" aria-describedby="flow-table" data-h="' + r2(geo.exact) + '">');
     if (geo.hatched) {
       out.push('<defs><pattern id="flow-hatch-' + lane.id + '" patternUnits="userSpaceOnUse" width="4" height="4"><path class="flow-hatch" d="M-1 1L1 -1M0 4L4 0M3 5L5 3"/></pattern></defs>');
@@ -53,11 +53,10 @@
       });
       out.push('</g>');
     }
-    var seeds = L.dotSeeds(idx, geo.dots), rad = geo.h < 5 ? 2 : 1.75;
+    var seeds = L.dotSeeds(idx, geo.dots, geo.h);
     out.push('<g class="flow-band__dots">');
     for (var i = 0; i < geo.dots; i++) {
-      var cy = geo.h < 5 ? geo.h / 2 : rad + seeds.fy[i] * (geo.h - 2 * rad);
-      out.push('<circle cx="' + pct(seeds.fx[i]) + '" cy="' + r2(cy) + '" r="' + rad + '"/>');
+      out.push('<circle cx="' + pct(seeds.fx[i]) + '" cy="' + r2(seeds.y[i]) + '" r="1"/>');
     }
     out.push('</g></svg>');
     return out.join('');
@@ -152,7 +151,7 @@
         '</span> at this thickness. Band thickness: dollars, one scale for all four.</span></p>');
     }
     o.push('<p class="flow__scale-item"><span class="flow__dot-mark" aria-hidden="true"></span><span><span class="flow__scale-amt" data-figure="home.flow.unit" data-value="' + lay.U + '">' + esc(round$(lay.U)) +
-      '</span> per dot. Dots move at one speed, which encodes nothing.' + (anyMinDot ? ' A nonzero lane shows at least one dot.' : '') + '</span></p>');
+      '</span> per dot. Every dot moves at the same speed; speed does not show how fast money moves.' + (anyMinDot ? ' A nonzero lane shows at least one dot.' : '') + '</span></p>');
     if (anyHatch) o.push('<p class="flow__scale-item"><span class="flow__hatch-key" aria-hidden="true"></span><span>Hatched: under 2px on this scale, drawn at 2px; its value is unchanged.</span></p>');
     if (model.notice) o.push('<p class="flow__notice">' + esc(model.notice) + '</p>');
     o.push('<button class="ci-pause flow__pause" type="button" aria-pressed="false" hidden>' + ICON('pause') + ICON('play') + '<span class="flow__pause-label">Pause animation</span></button>');

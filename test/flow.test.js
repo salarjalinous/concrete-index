@@ -46,6 +46,13 @@ for (const [w, mobile] of [[1280, false], [390, true]]) {
     assert.ok(n <= lay.cap);
     const i = L.LADDER.indexOf(lay.U);
     if (i > 0) assert.ok(model.lanes.reduce((a, l) => a + L.dotCount(l.value, L.LADDER[i - 1]), 0) > lay.cap);
+    // on each track, wrapping included, no dot sits on the one ahead of it
+    lay.lanes.forEach((g, k) => {
+      const s = L.dotSeeds(k, g.dots, g.h), by = {};
+      s.fx.forEach((x, j) => { assert.ok(x >= 0 && x < 1 && s.y[j] > 0 && s.y[j] < g.h); (by[s.y[j]] = by[s.y[j]] || []).push(x); });
+      Object.values(by).filter((a) => a.length > 1).forEach((a) => a.forEach((x, j) =>
+        assert.ok((j ? x - a[j - 1] : x + 1 - a.at(-1)) > 0.02, `${g.id}: dots too close`)));
+    });
     // dots drawn in the static SVG = dots encoded, and the motion can be paused
     const html = S.figure(model, lay, fmt);
     assert.strictEqual((html.match(/<circle /g) || []).length, n);
