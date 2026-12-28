@@ -1,7 +1,7 @@
 'use strict';
 const API = 'https://data.cityofnewyork.us/resource/3khw-qi8f.json';
 const HARD = 'Construction/Construction Services';
-const state = { scope:'all', q:'', sort:'due', rows:[], dropped:0 };
+const state = { scope:'', agency:'', trade:'', boro:'', fresh:false, q:'', rows:[], dropped:0 };
 
 function stripHtml(s){ const d=document.createElement('div'); d.innerHTML=s||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); }
 function esc(s){ const d=document.createElement('div'); d.textContent=String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
@@ -155,7 +155,7 @@ async function fetchSolicitations(){
       desc: scrubContact(fullDesc).slice(0, 280)
     };
   });
-  // Dropped, not hidden: the count is reported under the list so the total
+  // Dropped, not hidden: the count is in the note under the list so the total
   // reconciles against the raw dataset.
   state.dropped = mapped.filter(r => r.dead).length;
   return mapped.filter(r => !r.dead);
@@ -203,80 +203,79 @@ function exportCSV(){
   setTimeout(()=>URL.revokeObjectURL(url), 0);
 }
 
-function wtLabel(r){ return r.tags.length ? WT_LEXICON[r.tags[0]].label : ''; }
+const TYPES = { hard:'Construction', rel:'Related services' };
+const NO_BORO = 'Citywide / Unspecified';
+const boroLabel = b => b === NO_BORO ? 'Citywide or not stated' : b;
+const trades = r => r.tags.map(t => WT_LEXICON[t].label);
+const undated = r => r.standing || r.noDeadline;
+// Seven calendar days ending on the reader's today.
+const isFresh = r => daysUntil(r.posted) > -7;
+
+// The filters combine: a row shows when it passes every one that is set.
+// Rows arrive due-ordered from the API and keep that order, except that a row
+// without a quotable deadline, whether a standing list or a bid whose date is a
+// placeholder, sinks to the bottom so it never poses as the next real one.
 function filtered(){
-  const q = state.q.toLowerCase();
-  const rows = state.rows.filter(r =>
-    (state.scope==='all' || r.cat===state.scope) &&
-    (!q || (r.title+' '+r.agency+' '+r.desc+' '+r.method).toLowerCase().includes(q))
-  );
-  // Sort by due date (rows already arrive due-ordered), agency, or first work-type
-  // label; ties and untagged rows fall back to due date so ordering stays stable.
-  // Any row without a quotable deadline, whether a standing list or a bid whose
-  // date is a placeholder, sinks to the bottom so it never poses as the next real
-  // deadline. Both carry sentinel dates, so this cannot be left to the date sort:
-  // it would rank a placeholder 2106 date as the furthest-off real deadline.
-  const undated = r => (r.standing || r.noDeadline) ? 1 : 0;
-  const byStanding = (a,b)=> undated(a) - undated(b);
-  const byDue = (a,b)=> byStanding(a,b) || (a.due - b.due);
-  if(state.sort==='agency'){
-    rows.sort((a,b)=> byStanding(a,b) || a.agency.localeCompare(b.agency) || (a.due - b.due));
-  } else if(state.sort==='worktype'){
-    rows.sort((a,b)=>{
-      const s = byStanding(a,b); if(s) return s;
-      const la=wtLabel(a), lb=wtLabel(b);
-      if(la && !lb) return -1;
-      if(!la && lb) return 1;
-      return la.localeCompare(lb) || (a.due - b.due);
-    });
-  } else {
-    rows.sort(byDue);
-  }
-  return rows;
+  const q = state.q.trim().toLowerCase();
+  return state.rows.filter(r =>
+    (!state.scope || r.cat === state.scope) &&
+    (!state.agency || r.agency === state.agency) &&
+    (!state.trade || r.tags.includes(state.trade)) &&
+    (!state.boro || r.borough === state.boro) &&
+    (!state.fresh || isFresh(r)) &&
+    (!q || [r.title, r.agency, r.desc, r.method, r.pin, r.borough, ...trades(r)].join(' ').toLowerCase().includes(q))
+  ).sort((a,b) => undated(a) - undated(b) || a.due - b.due);
 }
 
-const SORT_CAP = { due:'SORTED BY DUE DATE', agency:'SORTED BY AGENCY', worktype:'SORTED BY WORK TYPE' };
-function render(){
-  const rows = filtered();
-  const cap = document.getElementById('sort-cap');
-  if(cap) cap.textContent = SORT_CAP[state.sort] || SORT_CAP.due;
-  const el = document.getElementById('list');
-  if(!rows.length){ el.innerHTML = '<div class="empty">No open solicitations match.</div>'; return; }
-  el.innerHTML = rows.map(r => {
-    const days = daysUntil(r.due);
-    const wtPills = r.tags.map(t=>`<span class="pill wt">${esc(WT_LEXICON[t].label)}</span>`).join('');
-    const boroPill = r.borough==='Citywide / Unspecified'
-      ? '' : `<span class="pill boro">${esc(r.borough)}</span>`;
-    const tagRow = (wtPills || boroPill) ? `<div class="s-tags">${boroPill}${wtPills}</div>` : '';
-    const pinTxt = r.pin ? esc(r.pin) : DASH;
-    const sideHtml = r.standing
-      ? `<div class="due ok txt">Standing pre-qualified list</div>
-        <div class="due-sub">open year-round · posted ${fmtDate(r.posted)}</div>`
-      : r.noDeadline
-      ? `<div class="due none txt">No closing date published</div>
-        <div class="due-sub">posted ${fmtDate(r.posted)}</div>`
-      : `<div class="due ${days<=7?'soon':'ok'}">Due ${fmtDate(r.due)}</div>
-        <div class="due-sub">${countdown(days)} · posted ${fmtDate(r.posted)}</div>`;
-    return `<div class="sol">
+// Every row falls in exactly one group, so the group counts add up to the line
+// above the list.
+const GROUPS = [
+  ['Due in the next 7 days', r => !undated(r) && daysUntil(r.due) <= 7],
+  ['Due in 8 to 21 days', r => !undated(r) && daysUntil(r.due) > 7 && daysUntil(r.due) <= 21],
+  ['Due in more than 21 days', r => !undated(r) && daysUntil(r.due) > 21],
+  ['No closing date', undated]
+];
+
+function rowHtml(r){
+  const due = r.standing ? '<b class="txt">Open list</b><span>accepts applications year-round</span>'
+    : r.noDeadline ? '<b class="txt">Not published</b><span>confirm with the agency</span>'
+    : `<b>${fmtDate(r.due)}</b><span>${countdown(daysUntil(r.due))}</span>`;
+  const title = r.notice ? `<a href="${esc(r.notice)}" rel="noopener">${esc(r.title)}</a>` : esc(r.title);
+  const meta = [r.agency, r.method, r.pin ? 'PIN ' + r.pin : '', TYPES[r.cat]].filter(Boolean).map(esc).join(' · ');
+  return `<li class="sol">
+      <div class="s-due">${due}</div>
       <div class="s-main">
-        <div class="s-title">${esc(r.title)}</div>
-        <div class="s-meta">${esc(r.agency)} · ${esc(r.method)} · PIN ${pinTxt} · <span class="pill ${r.cat}">${r.cat==='hard'?'Construction':'Related services'}</span></div>
-        ${tagRow}
-        ${r.desc ? `<div class="s-desc">${esc(r.desc)}${r.desc.length>=280?'…':''}</div>` : ''}
-        ${r.notice ? `<div class="contact"><a href="${esc(r.notice)}" rel="noopener">Read the notice in the City Record</a></div>` : ''}
+        <div class="s-title">${title}</div>
+        <div class="s-meta">${meta}</div>
+        ${r.desc ? `<details class="s-more"><summary>Description</summary><p>${esc(r.desc)}${r.desc.length>=280?'…':''}</p></details>` : ''}
       </div>
-      <div class="s-side">
-        ${sideHtml}
-      </div>
-    </div>`;
-  }).join('');
+      <div class="s-side">${r.tags.length ? `<b>${esc(trades(r).join(' · '))}</b>` : ''}${esc(boroLabel(r.borough))}<span>posted ${fmtDate(r.posted)}</span></div>
+    </li>`;
 }
 
-function wireSeg(id, attr, initial, onChange){
-  const btns = [...document.getElementById(id).querySelectorAll('button')];
-  function set(val){ btns.forEach(b=>b.classList.toggle('on', b.dataset[attr]===String(val))); onChange(val); }
-  btns.forEach(b=>b.addEventListener('click',()=>set(b.dataset[attr])));
-  set(initial);
+function render(){
+  const rows = filtered(), total = state.rows.length;
+  const any = !!(state.scope || state.agency || state.trade || state.boro || state.fresh || state.q.trim());
+  document.getElementById('f-clear').hidden = !any;
+  document.getElementById('csv-link').disabled = !rows.length;
+  document.getElementById('count').innerHTML = any
+    ? `Showing <strong>${rows.length}</strong> of ${total} open notices.`
+    : `<strong>${total}</strong> open notices.`;
+  document.getElementById('list').innerHTML = rows.length ? GROUPS.map(([name, test]) => {
+    const g = rows.filter(test);
+    return g.length ? `<h3 class="bid-group">${name}<span>${g.length}</span></h3><ul class="bids">${g.map(rowHtml).join('')}</ul>` : '';
+  }).join('') : '<div class="empty">No open solicitations match these filters.</div>';
+}
+
+// Options carry their count over the whole list, largest first.
+function fillSelect(id, all, pairs){
+  document.getElementById(id).innerHTML = `<option value="">${all}</option>` +
+    pairs.map(([v, label, n]) => `<option value="${esc(v)}">${esc(label)} (${n})</option>`).join('');
+}
+function tally(values){
+  const m = new Map();
+  values.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+  return [...m].sort((a,b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 }
 
 (async function init(){
@@ -287,20 +286,32 @@ function wireSeg(id, attr, initial, onChange){
     return;
   }
   document.getElementById('asof').innerHTML =
-    `<strong>${state.rows.length}</strong> open construction solicitations · sorted by due date`;
-  document.getElementById('series-asof').textContent = state.rows.length + ' NOTICES';
+    `Source: <a href="/sources/">City Record</a>, read ${fmtDate(new Date())}. Each title links to the official notice.`;
   if(state.dropped){
     const n = state.dropped;
     document.getElementById('dropped-note').textContent =
-      ` ${n} one-time ${n===1?'bid':'bids'} carrying a placeholder due date and posted over a year ago ${n===1?'is':'are'} excluded; see the note on placeholder due dates above.`;
+      ` ${n} one-time ${n===1?'bid':'bids'} carrying a placeholder due date and posted over a year ago ${n===1?'is':'are'} excluded; see the note on placeholder due dates below.`;
   }
   document.getElementById('loader').style.display='none';
   document.getElementById('app').style.display='block';
-  let ready=false;
-  wireSeg('seg-scope','s','all', v=>{ state.scope=v; if(ready) render(); });
-  wireSeg('seg-sort','o','due', v=>{ state.sort=v; if(ready) render(); });
-  document.getElementById('q').addEventListener('input', e=>{ state.q=e.target.value; render(); });
-  document.getElementById('csv-link').addEventListener('click', e=>{ e.preventDefault(); exportCSV(); });
-  ready=true;
+
+  const rows = state.rows;
+  fillSelect('f-agency', 'All agencies', tally(rows.map(r => r.agency)).map(([v,n]) => [v, v, n]));
+  fillSelect('f-trade', 'All trades', tally(rows.flatMap(r => r.tags)).map(([v,n]) => [v, WT_LEXICON[v].label, n]));
+  fillSelect('f-boro', 'All boroughs', tally(rows.map(r => r.borough)).map(([v,n]) => [v, boroLabel(v), n]));
+  fillSelect('f-scope', 'All types', tally(rows.map(r => r.cat)).map(([v,n]) => [v, TYPES[v], n]));
+  document.getElementById('new-count').textContent = '(' + rows.filter(isFresh).length + ')';
+
+  const selects = { 'f-agency':'agency', 'f-trade':'trade', 'f-boro':'boro', 'f-scope':'scope' };
+  for(const id in selects) document.getElementById(id).addEventListener('change', e => { state[selects[id]] = e.target.value; render(); });
+  const q = document.getElementById('q'), fresh = document.getElementById('f-new');
+  q.addEventListener('input', () => { state.q = q.value; render(); });
+  fresh.addEventListener('change', () => { state.fresh = fresh.checked; render(); });
+  document.getElementById('f-clear').addEventListener('click', () => {
+    for(const id in selects){ document.getElementById(id).value = ''; state[selects[id]] = ''; }
+    q.value = state.q = ''; fresh.checked = state.fresh = false;
+    render(); q.focus();
+  });
+  document.getElementById('csv-link').addEventListener('click', exportCSV);
   render();
 })();
