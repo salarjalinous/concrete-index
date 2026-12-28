@@ -858,7 +858,7 @@
     tools.appendChild(mkBtn('CSV', 'Download this chart’s data as a CSV file', function () { var ch = getChart(cv); if (ch) csvFromChart(ch, fnameFor(box, 'csv')); }));
     bar.appendChild(tools);
     // Open layout: one toggle and the downloads sit in the figure's footer row.
-    var foot = card && card.querySelector('.ci-foot');
+    var foot = card && !box.closest('table') && card.querySelector('.ci-foot');
     if (foot) { bar.className = 'ci-foot__tools'; foot.appendChild(bar); } else box.insertAdjacentElement('beforebegin', bar);
     function view(asTable) {
       bChart.setAttribute('aria-pressed', asTable ? 'false' : 'true');
@@ -875,10 +875,10 @@
   };
 
   /* ---- filter result count: toast when rows remain, alert when none ----
-   * <... class="ci-filterbar" data-ci-count="#el"> reads the page's own
+   * <... data-ci-count="#el"> reads the page's own
    * count line; data-ci-count-of="<selector>" counts rendered rows. */
   function filterCounts() {
-    document.querySelectorAll('.ci-filterbar[data-ci-count],.ci-filterbar[data-ci-count-of]').forEach(function (bar) {
+    document.querySelectorAll('[data-ci-count],[data-ci-count-of]').forEach(function (bar) {
       var timer = null;
       function report() {
         clearTimeout(timer);

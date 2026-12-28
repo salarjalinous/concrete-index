@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/ci.css">
 <link rel="stylesheet" href="/assets/pages/contracts.css">
+<meta name="ci:export" content="on">
 <meta name="ci:chrome" content="on">
 <script src="/assets/ci.js" defer></script>
 <script src="/assets/vendor/chart.umd.min.js" defer></script>
@@ -57,22 +58,18 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner" id="series-bar">SERIES&nbsp;·&nbsp;<b>CI-CONTRACTS</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CHECKBOOK NYC REGISTERED CONTRACTS · CHECKBOOK NYC SPENDING, NIGHTLY</b><span class="sep">·</span>UPDATED&nbsp;·&nbsp;<b id="series-updated"><span class="ci-skel ci-skel--word" aria-hidden="true"></span></b><span class="sep">·</span>AS OF&nbsp;·&nbsp;<b id="series-asof"><span class="ci-skel ci-skel--word" aria-hidden="true"></span></b></div>
-</div>
-
-<main id="content" tabindex="-1">
+<main id="content" class="ci-open" tabindex="-1">
 
 <div class="wrap">
-  <div class="hero">
-    <h1>One contract at a time.</h1>
-    <p class="sub">This page searches NYC public construction at the level of a single registered contract. Search by contract number, vendor, agency, or trade, then open a row to read its registered dates and amounts, its payment velocity, and the cumulative spend curve drawn from the City's payment ledger.</p>
-    <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the contract search index&hellip;</span></p>
-  </div>
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>Look up a registered contract</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">Search every registered City construction contract, then open a row for its dates, amounts and payments to date.</p>
+    <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the latest data…</span></p>
+  </header>
 </div>
 
 <nav class="ci-subnav" aria-label="On this page">
-  <div class="wrap"><ul class="ci-subnav__list"><li><a href="#search">Search</a></li><li><a href="#methodology">Definitions</a></li></ul></div>
+  <div class="wrap"><ul class="ci-subnav__list"><li><a href="#search">Search</a></li><li><a href="#results">Contracts</a></li><li><a href="#methodology">Definitions</a></li></ul></div>
 </nav>
 
 <div id="loader" class="wrap ci-loading">
@@ -90,38 +87,25 @@
 
 <div data-ci-main id="app" class="wrap">
 
-  <section class="kpis" id="kpis">
-    <div class="kpi hl"><div class="k-label">Contracts indexed</div><div class="k-value" id="kpi-count">&ndash;</div><div class="k-note" id="kpi-count-note"></div></div>
-    <div class="kpi"><div class="k-label">Registered value</div><div class="k-value" id="kpi-registered">&ndash;</div><div class="k-note">current registered amounts, summed; a contract with no current amount adds nothing</div></div>
-    <div class="kpi"><div class="k-label">Paid to date</div><div class="k-value" id="kpi-paid">&ndash;</div><div class="k-note" id="kpi-paid-note"></div></div>
-    <div class="kpi"><div class="k-label">Median first-payment lag</div><div class="k-value" id="kpi-lag">&ndash;</div><div class="k-note">days to first check, across dated contracts</div></div>
-  </section>
-
-  <section>
-    <div class="reading ci-note">
-      <strong>How to read this page.</strong> This page does one thing: it looks up a single contract and shows how much of it the public record reports has been paid so far. Paid to date and percent paid come from the City's contract record and cover every contract in this file. Contracts of $500,000 or more registered since 2019 that are open or closed within the past year also carry a dated spend curve and payment velocity built from their individual checks; that dated total is a floor, what the ledger confirms was disbursed rather than a full accounting. It does not total the market. The summed figures in the tape above describe only the contracts currently in view; they are not a market aggregate and should not be read as the value of NYC construction. Use it to check one contract's payment progress, not to build a headline total.
-    </div>
-  </section>
-
-  <section class="search-row" id="search">
-    <div class="sec-head"><h2>Search the contract record</h2><span class="cap" id="search-cap">&ndash;</span></div>
-    <div class="u-pt-4 ci-filterbar" role="group" aria-label="Filters" data-ci-count="#match-note">
+  <section id="search">
+    <h2 class="ci-vh">Search the contract record</h2>
+    <div class="ci-searchbar" role="group" aria-label="Filters" data-ci-count="#match-note">
       <div class="search-box">
         <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search contract ID, vendor, agency, category, scope, or PIN&hellip;" aria-label="Search contracts">
         <button class="sx" id="clear-q" type="button" aria-label="Clear search" hidden>&times;</button>
       </div>
-      <div class="filters">
-        <div class="ctrl">
-          <label for="f-agency">Agency</label>
-          <select id="f-agency" class="sel" aria-label="Filter by agency"></select>
+      <div class="ci-filters">
+        <div class="ci-filter">
+          <label class="ctl-label" for="f-agency">Agency</label>
+          <select id="f-agency" class="wt-select" aria-label="Filter by agency"></select>
         </div>
-        <div class="ctrl">
-          <label for="f-cat">Category</label>
-          <select id="f-cat" class="sel" aria-label="Filter by category"></select>
+        <div class="ci-filter">
+          <label class="ctl-label" for="f-cat">Category</label>
+          <select id="f-cat" class="wt-select" aria-label="Filter by category"></select>
         </div>
-        <div class="ctrl">
-          <label for="f-sort">Sort by</label>
-          <select id="f-sort" class="sel" aria-label="Sort results">
+        <div class="ci-filter">
+          <label class="ctl-label" for="f-sort">Sort by</label>
+          <select id="f-sort" class="wt-select" aria-label="Sort results">
             <option value="current_amount">Current amount, high to low</option>
             <option value="pct_paid_to_date">Percent paid, high to low</option>
             <option value="first_payment_lag_days">First-payment lag, slow to fast</option>
@@ -129,13 +113,21 @@
           </select>
         </div>
       </div>
-      <div class="match-note" id="match-note"></div>
     </div>
   </section>
 
-  <section class="grid">
-    <div class="card u-pt-4">
-      <table id="tbl" data-ci-label="Matching contracts">
+  <section class="kpis" id="kpis">
+    <div class="kpi hl"><div class="k-label">Contracts indexed</div><div class="k-value" id="kpi-count">&ndash;</div><div class="k-note" id="kpi-count-note"></div></div>
+    <div class="kpi"><div class="k-label">Registered value</div><div class="k-value" id="kpi-registered">&ndash;</div><div class="k-note">current registered amounts, summed; a contract with no current amount adds nothing</div></div>
+    <div class="kpi"><div class="k-label">Paid to date</div><div class="k-value" id="kpi-paid">&ndash;</div><div class="k-note" id="kpi-paid-note"></div></div>
+    <div class="kpi"><div class="k-label">Median first-payment lag</div><div class="k-value" id="kpi-lag">&ndash;</div><div class="k-note">days to first check, across dated contracts</div></div>
+  </section>
+
+  <section class="grid" id="results">
+    <div class="card">
+      <div class="sec-head"><h2>Matching contracts</h2><span class="cap" id="search-cap">&ndash;</span></div>
+      <p class="ci-read" id="match-note"></p>
+      <table id="tbl" class="ci-stack" data-ci-label="Matching contracts" data-exp="1">
         <thead>
           <tr>
             <th>Contract</th>
@@ -150,8 +142,8 @@
         </thead>
         <tbody id="rows"></tbody>
       </table>
-      <div class="tnote" id="tbl-note"></div>
       <p class="vendor-note">Vendor names are shown as registered with the Comptroller. Paid to date is public payment data, not credit information, and says nothing about a firm's costs, margins, bonding capacity, financial condition, or performance.</p>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote" id="tbl-note"></p><p class="tnote">This page does one thing: it looks up a single contract and shows how much of it the public record reports has been paid so far. Paid to date and percent paid come from the City's contract record and cover every contract in this file. Contracts of $500,000 or more registered since 2019 that are open or closed within the past year also carry a dated spend curve and payment velocity built from their individual checks; that dated total is a floor, what the ledger confirms was disbursed rather than a full accounting. It does not total the market. The summed figures at the top of the page describe only the contracts currently in view; they are not a market aggregate and should not be read as the value of NYC construction. Use it to check one contract's payment progress, not to build a headline total.</p></details></div>
     </div>
   </section>
 
