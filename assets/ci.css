@@ -519,6 +519,7 @@ body:has(#error[style*="block"]) .ci-skel{display:none}
   .ci-stack td.st-m{order:3;font-size:var(--t-body-sm-size);font-weight:400;color:var(--muted)}
   .ci-stack td.st-h{order:4;text-align:left;font-size:var(--t-body-sm-size);color:var(--muted)}
   .ci-stack td.st-h ~ td.st-h{text-align:right}
+  .ci-stack td.st-h ~ td.st-h ~ td.st-h{text-align:left}
   .ci-stack td[data-l]::before{content:attr(data-l) " ";font-family:var(--font-sans)}
   .ci-open .ci-stack td.st-x{display:none}
 }

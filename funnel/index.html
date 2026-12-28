@@ -58,18 +58,14 @@
 </header>
 <!-- /ci:header -->
 
-<div class="series-bar">
-  <div class="inner" id="series-bar">SERIES&nbsp;·&nbsp;<b>CI-FUNNEL</b><span class="sep">·</span>SOURCE&nbsp;·&nbsp;<b>CAPITAL PLAN (fb86-vt7u), 3× YEARLY · CITY RECORD (qyyg-4tf5), DAILY</b><span class="sep">·</span>PLAN&nbsp;·&nbsp;<b id="series-asof"><span class="ci-skel ci-skel--word" aria-hidden="true"></span></b></div>
-</div>
-
-<main id="content" tabindex="-1">
+<main id="content" class="ci-open" tabindex="-1">
 
 <div class="wrap">
-  <div class="hero">
-    <h1>Committed, awarded, and spent, side by side.</h1>
-    <p class="sub">Commitments, awards, and outlays live in separate City systems, each on its own format and its own ledger. This page shows how much capital budget is still unspent, how much construction was awarded over the past year, and how much capital was spent, agency by agency.</p>
-    <p class="asof" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Assembling the funnel from City data…</span></p>
-  </div>
+  <header class="ci-head">
+    <div class="ci-head__row"><h1>Committed, awarded and spent, side by side</h1><div class="ci-head__tools"></div></div>
+    <p class="ci-head__lede">How much capital budget is still unspent, how much construction was awarded over the past year, and how much capital was paid out, agency by agency.</p>
+    <p class="ci-head__src" id="asof"><span class="ci-skel ci-skel--line" aria-hidden="true"></span><span class="ci-vh">Loading the latest data…</span></p>
+  </header>
 </div>
 
 <nav class="ci-subnav" aria-label="On this page">
@@ -98,37 +94,37 @@
 
   <section class="grid" id="stages">
     <div class="card">
-      <div class="sec-head"><h2 id="stages-title">Separate gauges, not one flow</h2><span class="cap">USD · PER-GAUGE BASIS</span></div>
-      <div class="h-sub" id="stages-sub"></div>
+      <div class="sec-head"><h2 id="stages-title">Separate gauges, not one flow</h2><span class="cap">Each on its own ledger</span></div>
+      <p class="ci-read" id="stages-read"></p>
       <div id="stage-rows"></div>
-      <div class="tnote">Each gauge is a separate measure from a separate source and is never summed with the others. Committed is unspent capital in the OMB plan (budget minus spend-to-date, floored at zero, over the open projects in the plan). Awarded is the trailing-twelve-month City Record construction total, deduplicated to one record per procurement, measured over the twelve fully-elapsed months the same months the index on the “Analysis” page and the “Briefing” use. Spent is the snapshot-over-snapshot growth in cumulative outlays, read across the projects observed in both snapshots. They describe the same market at different stages, not the same dollars followed through.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote" id="stages-sub"></p><p class="tnote">Each gauge is a separate measure from a separate source and is never summed with the others. Committed is unspent capital in the OMB plan (budget minus spend-to-date, floored at zero, over the open projects in the plan). Awarded is the trailing-twelve-month City Record construction total, deduplicated to one record per procurement, measured over the twelve fully-elapsed months the same months the index on the “Analysis” page and the “Briefing” use. Spent is the snapshot-over-snapshot growth in cumulative outlays, read across the projects observed in both snapshots. They describe the same market at different stages, not the same dollars followed through.</p></details></div>
     </div>
   </section>
 
   <section class="grid two">
     <div class="card" id="trend">
-      <div class="sec-head"><h2>Pace of spending</h2><span class="cap">PLAN-TO-PLAN · USD</span></div>
-      <div class="h-sub">Capital dollars paid out between plan snapshots (≈4-month periods)</div>
+      <div class="sec-head"><h2>Pace of spending</h2><span class="cap">Paid out between plan releases</span></div>
+      <p class="ci-read" id="spend-read"></p>
       <div class="chart-box"><canvas id="chart-spend" data-ci-col="Period" data-ci-val="Spent"></canvas></div>
-      <div class="tnote">Each bar is capital paid out in one plan period, computed as the increase in cumulative spend-to-date between two consecutive OMB plan snapshots (published roughly every four months), floored at zero. Spending is measured on a matched panel: only projects observed in both snapshots contribute, so a project's back-history does not land in the period it first appears. Spending by new entrants before they entered the plan is therefore outside the series. A restatement that lowers a cumulative figure reads as zero rather than negative spend.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is capital paid out in one plan period, computed as the increase in cumulative spend-to-date between two consecutive OMB plan snapshots (published roughly every four months), floored at zero. Spending is measured on a matched panel: only projects observed in both snapshots contribute, so a project's back-history does not land in the period it first appears. Spending by new entrants before they entered the plan is therefore outside the series. A restatement that lowers a cumulative figure reads as zero rather than negative spend.</p></details></div>
     </div>
     <div class="card" id="award-trend">
-      <div class="sec-head"><h2>Pace of awarding</h2><span class="cap">BY QUARTER · USD</span></div>
-      <div class="h-sub">Construction award value entering the market, by quarter</div>
+      <div class="sec-head"><h2>Pace of awarding</h2><span class="cap">Award value by quarter</span></div>
+      <p class="ci-read" id="award-read"></p>
       <div class="chart-box"><canvas id="chart-award" data-ci-col="Quarter" data-ci-val="Awarded"></canvas></div>
-      <div class="tnote">Each bar is the construction award value entering the market in one calendar quarter, on the deduplicated set (one record per procurement, keeping the largest amount). Award value is the figure stated at the notice, a floor that later change orders and registrations can grow.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">Each bar is the construction award value entering the market in one calendar quarter, on the deduplicated set (one record per procurement, keeping the largest amount). Award value is the figure stated at the notice, a floor that later change orders and registrations can grow.</p></details></div>
     </div>
   </section>
 
   <section class="grid" id="velocity">
     <div class="card">
-      <div class="sec-head"><h2>Agency velocity</h2><span class="cap">TOP 10 BY PIPELINE</span></div>
-      <div class="h-sub">Who moves money fast, open pipeline vs. trailing-year spending, top agencies by pipeline. <a href="/agencies/">See the full agency velocity table and backlog chart on the “Agencies” page</a>.</div>
-      <table id="tbl-velocity">
-        <thead><tr><th>Agency</th><th class="num">Open pipeline</th><th class="num">Spent (TTM)</th><th class="num">Awarded (TTM)</th><th class="num">Backlog, years</th></tr></thead>
+      <div class="sec-head"><h2>Agency velocity</h2><span class="cap">10 largest pipelines · <a href="/agencies/">All agencies</a></span></div>
+      <p class="ci-read" id="velocity-read"></p>
+      <table id="tbl-velocity" class="ci-stack">
+        <thead><tr><th>Agency</th><th class="num">Open pipeline</th><th class="num">Spent, past year</th><th class="num">Awarded, past year</th><th class="num">Backlog, years</th></tr></thead>
         <tbody></tbody>
       </table>
-      <div class="tnote">The ten agencies with the most open pipeline. Backlog, years = open pipeline ÷ trailing-year spend, how long the committed-but-unspent work would last at the current pace of outlays. A high figure means a large unspent budget relative to recent spending. It is a structural ratio (a stock over a flow), not a delivery schedule or a forecast. Where an agency's trailing outlay falls below the floor for a meaningful reading, the spend and backlog cells read as an en dash rather than a number: its capital work is built under another managing agency, so its own spend line is not a delivery signal.</div>
+      <div class="ci-foot"><details class="ci-how"><summary>How this is measured</summary><p class="tnote">The ten agencies with the most open pipeline. Backlog, years = open pipeline ÷ trailing-year spend, how long the committed-but-unspent work would last at the current pace of outlays. A high figure means a large unspent budget relative to recent spending. It is a structural ratio (a stock over a flow), not a delivery schedule or a forecast. Where an agency's trailing outlay falls below the floor for a meaningful reading, the spend and backlog cells read as an en dash rather than a number: its capital work is built under another managing agency, so its own spend line is not a delivery signal.</p></details></div>
     </div>
   </section>
 
