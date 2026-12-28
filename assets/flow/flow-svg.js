@@ -1,6 +1,6 @@
 /* The Concrete Index · money-flow markup (PRD 7.2). Pure string rendering:
  * no DOM, no clock. tools/render-flow.mjs runs it at authoring time so the
- * served HTML carries the complete static figure (bands, labels,
+ * served HTML carries the complete static figure (bands, dots, labels,
  * disclaimer, scale bar, table); the page runs it again only when the data or
  * the viewport mode differs from what was stamped.
  *
@@ -29,12 +29,13 @@
   };
 
   /* One lane's band. The svg is as wide as its column (x in percent) and as
-     tall as the band, so thickness is in CSS px exactly. */
+     tall as the band, so thickness is in CSS px exactly. Dots sit at their
+     seeded positions; the canvas takes over from these positions. */
   function band(lane, geo, idx, lay, fmt) {
     if (lane.missing || geo.missing) return '';
     var h = r2(geo.h), out = [];
     var label = lane.name + ' band, ' + fmt(lane.value, 'money') + ' on the shared scale' + (geo.hatched ? ', drawn at the 2px minimum' : '');
-    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') +
+    out.push('<svg class="flow-band' + (geo.hatched ? ' is-hatched' : '') + (geo.h < 5 ? ' is-thin' : '') +
       '" width="100%" height="' + h + '" role="img" aria-label="' + esc(label) + '" aria-describedby="flow-table" data-h="' + r2(geo.exact) + '">');
     if (geo.hatched) {
       out.push('<defs><pattern id="flow-hatch-' + lane.id + '" patternUnits="userSpaceOnUse" width="4" height="4"><path class="flow-hatch" d="M-1 1L1 -1M0 4L4 0M3 5L5 3"/></pattern></defs>');
@@ -52,7 +53,13 @@
       });
       out.push('</g>');
     }
-    out.push('</svg>');
+    var seeds = L.dotSeeds(idx, geo.dots), rad = geo.h < 5 ? 2 : 1.75;
+    out.push('<g class="flow-band__dots">');
+    for (var i = 0; i < geo.dots; i++) {
+      var cy = geo.h < 5 ? geo.h / 2 : rad + seeds.fy[i] * (geo.h - 2 * rad);
+      out.push('<circle cx="' + pct(seeds.fx[i]) + '" cy="' + r2(cy) + '" r="' + rad + '"/>');
+    }
+    out.push('</g></svg>');
     return out.join('');
   }
 
@@ -133,8 +140,9 @@
 
   function figure(model, lay, fmt) {
     var anyHatch = lay.lanes.some(function (g) { return g.hatched; });
+    var anyMinDot = lay.lanes.some(function (g) { return g.dotMin; });
     var o = [];
-    o.push('<ol class="flow__lanes" id="flow-lanes" data-mode="' + lay.mode + '" data-scale="' + lay.s + '">');
+    o.push('<ol class="flow__lanes" id="flow-lanes" data-mode="' + lay.mode + '" data-unit="' + lay.U + '" data-scale="' + lay.s + '">');
     model.lanes.forEach(function (l, i) { o.push(laneItem(l, lay.lanes[i], i, lay, fmt)); });
     o.push('</ol>');
     o.push('<figcaption class="flow__note" id="flow-cap">' + esc(model.disclaimer) + '</figcaption>');
@@ -143,8 +151,11 @@
       o.push('<p class="flow__scale-item">' + scaleSvg(lay) + '<span><span class="flow__scale-amt">' + esc(round$(lay.scale.amount)) +
         '</span> at this thickness. Band thickness: dollars, one scale for all four.</span></p>');
     }
+    o.push('<p class="flow__scale-item"><span class="flow__dot-mark" aria-hidden="true"></span><span><span class="flow__scale-amt" data-figure="home.flow.unit" data-value="' + lay.U + '">' + esc(round$(lay.U)) +
+      '</span> per dot. Dots move at one speed, which encodes nothing.' + (anyMinDot ? ' A nonzero lane shows at least one dot.' : '') + '</span></p>');
     if (anyHatch) o.push('<p class="flow__scale-item"><span class="flow__hatch-key" aria-hidden="true"></span><span>Hatched: under 2px on this scale, drawn at 2px; its value is unchanged.</span></p>');
     if (model.notice) o.push('<p class="flow__notice">' + esc(model.notice) + '</p>');
+    o.push('<button class="ci-pause flow__pause" type="button" aria-pressed="false" hidden>' + ICON('pause') + ICON('play') + '<span class="flow__pause-label">Pause animation</span></button>');
     o.push('<details class="flow__table" id="flow-table-box"><summary>' + ICON('table') + '<span>View as table</span></summary>' +
       '<div class="ci-table-wrap" role="region" tabindex="0" aria-label="Money-flow values as a table">' + table(model, fmt) + '</div></details>');
     o.push('</div>');
