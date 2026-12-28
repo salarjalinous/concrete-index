@@ -2,7 +2,8 @@
  *
  * The served HTML is complete without JavaScript (tools/render-flow.mjs stamps
  * the index, the money-flow figure, the tape, and the source dates). This
- * module refreshes those values from the same nightly files, and fills the figures that are read live:
+ * module refreshes those values from the same nightly files, draws the flow's
+ * particles, and fills the figures that are read live:
  *
  *   hero index           precomputed.json index_level_exact, else index_level (CIFlowStamp.level)
  *   index vs a year ago  precomputed.json index_year_ago_level/month and
@@ -21,7 +22,7 @@
  *   new work awarded     Briefing's own award computation (fetchAwardsData, copied)
  *
  * The index history line is stamped at deploy (tools/index-line.js). Motion is
- * gated: no reveal runs under prefers-reduced-motion: reduce.
+ * gated: no reveal and no frame loop runs under prefers-reduced-motion: reduce.
  */
 (function () {
   'use strict';
@@ -408,7 +409,7 @@
     reveals();
     steps();
     var fig = $('flow');
-    var flow = fig && window.CIFlow ? window.CIFlow.mount(fig, { fmt: fmt }) : null;
+    var flow = fig && window.CIFlow ? window.CIFlow.mount(fig, { fmt: fmt, reduced: REDUCED }) : null;
     var pcP = getSame('/data/precomputed.json');
     var state = { pc: null, doc: null, model: null, cbMeta: null, staleGen: null };
     pcP.then(function (pc) { state.staleGen = nightlyState(pc); }, function () { nightlyState(null); });
@@ -432,6 +433,7 @@
         if (!(l.split_agency && l.split_agency.length) && s && s.value === l.value) l.split_agency = s.split;
       });
       draw();
+      if (flow && !REDUCED) flow.start();
       return pc;
     }).catch(function (e) {
       console.error('home flow', e && e.stack);

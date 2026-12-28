@@ -40,9 +40,23 @@ for (const [w, mobile] of [[1280, false], [390, true]]) {
     lay.lanes.forEach((g) => { if (g.hatched) assert.strictEqual(g.h, 2); });
     // scale bar = amount * s
     assert.ok(Math.abs(lay.scale.px - lay.scale.amount * lay.s) < 1e-9);
-    // a still drawing: bands only
+    // dots = round(D/U) (min 1), within the cap, smallest ladder step
+    const n = lay.lanes.reduce((a, g) => a + g.dots, 0);
+    lay.lanes.forEach((g) => assert.strictEqual(g.dots, Math.max(1, Math.round(g.value / lay.U))));
+    assert.ok(n <= lay.cap);
+    const i = L.LADDER.indexOf(lay.U);
+    if (i > 0) assert.ok(model.lanes.reduce((a, l) => a + L.dotCount(l.value, L.LADDER[i - 1]), 0) > lay.cap);
+    // on each track, wrapping included, no dot sits on the one ahead of it
+    lay.lanes.forEach((g, k) => {
+      const s = L.dotSeeds(k, g.dots, g.h), by = {};
+      s.fx.forEach((x, j) => { assert.ok(x >= 0 && x < 1 && s.y[j] > 0 && s.y[j] < g.h); (by[s.y[j]] = by[s.y[j]] || []).push(x); });
+      Object.values(by).filter((a) => a.length > 1).forEach((a) => a.forEach((x, j) =>
+        assert.ok((j ? x - a[j - 1] : x + 1 - a.at(-1)) > 0.02, `${g.id}: dots too close`)));
+    });
+    // dots drawn in the static SVG = dots encoded, and the motion can be paused
     const html = S.figure(model, lay, fmt);
-    assert.ok(!/<circle |<canvas|<button[^>]*pause/.test(html));
+    assert.strictEqual((html.match(/<circle /g) || []).length, n);
+    assert.ok(/<button[^>]*flow__pause/.test(html));
   });
 }
 

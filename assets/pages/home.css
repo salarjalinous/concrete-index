@@ -28,6 +28,12 @@
 /* ================= money-flow figure ================= */
 .flow{position:relative;margin:0;min-width:0}
 .flow__lanes{position:relative;list-style:none;margin:0;padding:0}
+.flow__canvas{position:absolute;left:0;top:0;pointer-events:none}
+.flow__pause{flex:none}
+.flow__pause .flow-i + .flow-i,.flow__pause.is-paused .flow-i{display:none}
+.flow__pause.is-paused .flow-i + .flow-i{display:inline}
+.flow__pause[aria-disabled="true"]{color:var(--muted);cursor:default}
+.flow__dot-mark{flex:none;width:8px;height:8px;margin-top:var(--s-2);border-radius:50%;background:var(--navy)}
 .flow-lane{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr) 88px;grid-template-areas:"label band value" "tools meta go";column-gap:var(--s-3);row-gap:var(--s-1);align-items:start;padding-top:var(--s-4)}
 .flow-lane__label{grid-area:label;min-width:0}
 .flow-lane__n{font-family:var(--font-mono);font-size:var(--t-label-size);line-height:var(--t-label-line);font-weight:500;color:var(--muted)}
@@ -38,6 +44,8 @@
 .flow-band.is-hatched .flow-band__fill{fill-opacity:1}
 .flow-hatch{stroke:var(--navy);stroke-width:1.2}
 .flow-band__edge{fill:none}
+.flow-band__dots circle{fill:var(--paper)}
+.flow.is-animating .flow-band__dots,.flow-lane.is-split .flow-band__dots{visibility:hidden}
 .flow-band__split{display:none}
 .flow-lane.is-split .flow-band__split{display:inline}
 .flow-sw-0{fill:var(--accent);background:var(--accent)}
@@ -191,5 +199,10 @@
 
 @media (forced-colors:active){
   .flow-band__fill,.flow-sw-0,.flow-sw-1,.flow-sw-o,.flow__scale-bar rect{fill:CanvasText}
+  .flow-band__dots circle{fill:Canvas}
   .flow-def__panel,.flow-split{border-color:CanvasText}
+}
+@media print{
+  .flow__pause,.flow__canvas{display:none !important}
+  .flow.is-animating .flow-band__dots{visibility:visible}
 }
