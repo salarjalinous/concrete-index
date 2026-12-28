@@ -75,11 +75,10 @@ jobs:
       - name: Formatter parity (ci.fmt against every page format)
         run: node tools/test-fmt.mjs
 
-      # Home's no-JS figures are stamped from data/ (tools/render-flow.mjs). The
-      # checkbook job re-stamps and commits index.html nightly; the archive job
-      # changes precomputed.json without touching index.html, so the published
-      # copy is stamped here from the data it ships with. Workspace only: this
-      # workflow never commits.
+      # Home's no-JS figures are stamped from data/ (tools/render-flow.mjs). No
+      # job commits them: the published copy is stamped here from the data it
+      # ships with, and the committed index.html keeps the figures of its last
+      # source edit. Workspace only: this workflow never commits.
       - name: Stamp Home's static figures from the data being published
         run: node tools/render-flow.mjs
 

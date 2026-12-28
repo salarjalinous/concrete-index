@@ -15,6 +15,7 @@ on:
       - 'test/**'
       - '.github/workflows/**'
       - '**/*.html'
+      - 'assets/**'
   workflow_dispatch:
 
 permissions:
@@ -36,6 +37,63 @@ jobs:
         env:
           TZ: ${{ matrix.tz }}
           STRICT_PAGES: '1'
-        run: node --test test/methodology.test.js test/builders.test.js
+        run: node --test test/methodology.test.js test/builders.test.js test/flow.test.js
       - name: Formatter parity (ci.fmt against every page format)
         run: node tools/test-fmt.mjs
+
+  # The gates deploy.yml runs, before the merge instead of after it.
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Shared head, header, and footer are current
+        run: node tools/stamp.mjs --check
+      - name: Post-build checks (no inline script or style, CSP, em dashes, spacing, fonts)
+        run: node tools/check.mjs
+
+  health:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright (library only; uses the runner's Chrome)
+        run: npm install --no-save --no-package-lock playwright@1.63.0
+      - name: Health check, data APIs answered from data/
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tools/health.mjs --mock
+
+  # Renders the target branch and this one from the same data and fails if a
+  # published figure moved without an entry in tools/figure-changes.json.
+  figures:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright (library only; uses the runner's Chrome)
+        run: npm install --no-save --no-package-lock playwright@1.63.0
+      - name: Compare figures and take before and after screenshots
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node tools/compare.mjs --base base --out compare-out
+      - if: always()
+        run: '[ -f compare-out/report.txt ] && { echo "~~~"; head -c 60000 compare-out/report.txt; echo "~~~"; } >> "$GITHUB_STEP_SUMMARY" || true'
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: before-and-after
+          path: compare-out
+          if-no-files-found: ignore
