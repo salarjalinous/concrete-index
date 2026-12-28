@@ -17,5 +17,8 @@
   {"page":"awarded","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"},
   {"page":"awarded","figure":"#seg-size","why":"the size filter is now a menu; the same sizes are offered"},
   {"page":"pipeline","figure":"#asof","why":"one source line; the project count is in the line beneath the stat cards"},
-  {"page":"pipeline","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"}
+  {"page":"pipeline","figure":"#asof-chart-*","why":"the per-chart date is replaced by the one source line in the header"},
+  {"page":"contracts","figure":"#tbl-note","why":"moved behind How this is measured"},
+  {"page":"contracts","figure":"#asof","why":"one source line; the contract count is the first figure on the page"},
+  {"page":"contracts","figure":"table tbl:*","why":"the Registered column repeated the current amount; it now shows the registration date its sort uses"}
 ]

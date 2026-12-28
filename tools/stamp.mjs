@@ -69,7 +69,7 @@ export const PAGES = [
   { file: 'awarded/index.html', route: R.awarded, current: R.awarded, title: "Awarded",
     desc: "Construction contracts the City has awarded, from City Record award notices deduplicated to one record per PIN, by month, agency, borough, and recipient.", ogDesc: "Construction contracts the City has awarded, totaled from the City Record.", type: 'nyc', chart: true, css: 'awarded', js: ['awarded'], export: true },
   { file: 'contracts/index.html', route: R.contracts, current: R.contracts, title: "Contracts",
-    desc: "Search registered NYC construction contracts from Checkbook NYC by number, vendor, agency, scope, or PIN, then read one contract's payments and spend curve.", type: 'self', chart: true, css: 'contracts', js: ['contracts'], export: false },
+    desc: "Search registered NYC construction contracts from Checkbook NYC by number, vendor, agency, scope, or PIN, then read one contract's payments and spend curve.", type: 'self', chart: true, css: 'contracts', js: ['contracts'], export: true },
   { file: 'funnel/index.html', route: R.funnel, current: R.funnel, title: "Funnel",
     desc: "Committed, awarded, spent, and paid NYC construction dollars read as separate gauges, with spending pace, award pace, backlog coverage, and agency velocity.", type: 'nyc', chart: true, css: 'funnel', js: ['funnel'], export: true },
   { file: 'agencies/index.html', route: R.agencies, current: R.agencies, title: "Agencies",

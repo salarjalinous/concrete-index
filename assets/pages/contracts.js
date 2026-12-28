@@ -3,7 +3,7 @@
 var LIVE_URL   = '/data/contract-search.json';
 var SAMPLE_URL = '/data/contract-search.sample.json';
 var ROW_CAP    = 20;             // max rows painted per result set (preview)
-var COLOR_A = '#a8462c', COLOR_B = '#243b53', GRID = '#e6ddd5';
+var COLOR = '#243b53', GRID = '#e6ddd5';
 
 /* ================= helpers ================= */
 function esc(s){ var d = document.createElement('div'); d.textContent = ((s === null || s === undefined) ? '' : String(s)).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,''); return d.innerHTML; }
@@ -29,12 +29,6 @@ function denom(c){
   if(cur > 0) return cur;
   var orig = +c.original_amount;
   return orig > 0 ? orig : 0;
-}
-function pctClass(v){
-  if(v === null || v === undefined || isNaN(v)) return 'lo';
-  if(v >= 0.9) return 'hi';
-  if(v >= 0.5) return 'mid';
-  return 'lo';
 }
 
 /* ================= pure data ops (exercised by the test harness) ================= */
@@ -149,18 +143,16 @@ function paintKpis(agg){
 }
 
 function rowHtml(c){
-  var d = denom(c);
   var pp = c.pct_paid_to_date;
-  var pcls = pctClass(pp);
   return '<tr class="crow" data-id="' + esc(c.contract_id) + '" tabindex="0" role="button" aria-expanded="false">' +
-    '<td><span class="cid">' + esc(c.contract_id) + '</span><span class="open-cue">open &rarr;</span></td>' +
-    '<td><span class="t-title">' + esc(c.vendor || EN) + '</span></td>' +
-    '<td>' + esc(c.agency || EN) + '</td>' +
-    '<td class="col-cat">' + esc(c.category || EN) + '</td>' +
-    '<td class="num">' + (d > 0 ? fmtMoney(d) : '<span class="en">' + EN + '</span>') + '</td>' +
-    '<td class="num amt">' + (c.current_amount > 0 ? fmtMoney(+c.current_amount) : '<span class="en">' + EN + '</span>') + '</td>' +
-    '<td class="num">' + (c.paid_to_date > 0 ? fmtMoney(+c.paid_to_date) : '<span class="en">' + EN + '</span>') + '</td>' +
-    '<td class="num"><span class="pill ' + pcls + '">' + fmtPct(pp) + '</span></td>' +
+    '<td class="st-l"><span class="cid">' + esc(c.contract_id) + '</span><span class="open-cue">open &rarr;</span></td>' +
+    '<td class="st-t"><span class="t-title">' + esc(c.vendor || EN) + '</span></td>' +
+    '<td class="st-m">' + esc(c.agency || EN) + '</td>' +
+    '<td class="col-cat st-x">' + esc(c.category || EN) + '</td>' +
+    '<td class="num u-nowrap st-h" data-l="Registered">' + (c.registration_date ? fmtDate(c.registration_date) : '<span class="en">' + EN + '</span>') + '</td>' +
+    '<td class="num amt st-r">' + (c.current_amount > 0 ? fmtMoney(+c.current_amount) : '<span class="en">' + EN + '</span>') + '</td>' +
+    '<td class="num st-x">' + (c.paid_to_date > 0 ? fmtMoney(+c.paid_to_date) : '<span class="en">' + EN + '</span>') + '</td>' +
+    '<td class="num st-h" data-l="Paid">' + fmtPct(pp) + '</td>' +
   '</tr>';
 }
 
@@ -218,11 +210,11 @@ function drawDetailChart(c){
     data: { labels: labels, datasets: [{
       label: 'Cumulative paid',
       data: data,
-      borderColor: COLOR_A,
-      backgroundColor: 'rgba(174,78,52,.08)',
+      borderColor: COLOR,
+      backgroundColor: 'rgba(36,59,83,.08)',
       borderWidth: 2,
       pointRadius: 3,
-      pointBackgroundColor: COLOR_A,
+      pointBackgroundColor: COLOR,
       tension: 0.15,
       fill: true
     }]},
@@ -232,7 +224,7 @@ function drawDetailChart(c){
         legend: { display: false },
         tooltip: {
           backgroundColor: '#fefbf8', titleColor: '#201611', bodyColor: '#6b5e56',
-          borderColor: COLOR_A, borderWidth: 1, padding: 10, displayColors: false,
+          borderColor: COLOR, borderWidth: 1, padding: 10, displayColors: false,
           titleFont: { family: 'IBM Plex Mono', size: 11 },
           bodyFont: { family: 'IBM Plex Mono', size: 12 },
           callbacks: { label: function(ctx){ return fmtMoneyFull(ctx.parsed.y); } }
@@ -350,10 +342,8 @@ function init(payload){
   if(fyl.long) setText('universe-fy', fyl.long);
   var over = state.all.filter(function(c){ return +c.current_amount > 0 && +c.paid_to_date > +c.current_amount; }).length;
   if(over) setText('over-count', ' (' + over.toLocaleString('en-US') + ' in the current build)');
-  setText('series-updated', gen.toUpperCase());
-  setText('series-asof', fys);
   setText('search-cap', fys);
-  document.getElementById('asof').innerHTML = 'Indexed <strong>' + fmtInt(state.all.length) + '</strong> registered construction contracts &middot; ' + esc(fys) + ' &middot; rebuilt ' + esc(gen);
+  document.getElementById('asof').innerHTML = 'Source: <a href="/sources/">Checkbook NYC</a> registered contracts and spending, ' + esc(fys) + '. Rebuilt nightly, last on <strong>' + esc(gen) + '</strong>.';
 
   // filter selects
   fillSelect(document.getElementById('f-agency'), distinctSorted(state.all, 'agency'), 'agencies');
@@ -365,7 +355,7 @@ function init(payload){
   cov.innerHTML = notes.length ? notes.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join('') : '<li>No coverage notes were published with this build.</li>';
 
   // table footnote
-  document.getElementById('tbl-note').innerHTML = 'Each row is one registered contract. Registered is the current amount with original as a fallback; paid to date and percent paid are the City\'s contract-record figures and cover every row; ' + EN + ' marks a field with no published value. Click a row to open its dates and amounts; contracts of $500,000 or more registered since 2019 that are open or closed within the past year also carry a dated payment velocity and spend curve. Up to ' + ROW_CAP + ' rows are painted at once; narrow the search to reach the rest.';
+  document.getElementById('tbl-note').innerHTML = 'Each row is one registered contract. Registered is the date the contract was registered; paid to date and percent paid are the City\'s contract-record figures and cover every row; ' + EN + ' marks a field with no published value. Click a row to open its dates and amounts; contracts of $500,000 or more registered since 2019 that are open or closed within the past year also carry a dated payment velocity and spend curve. Up to ' + ROW_CAP + ' rows are painted at once; narrow the search to reach the rest.';
 
   // events
   var q = document.getElementById('q');
@@ -449,7 +439,7 @@ function boot(){
 
 /* expose pure ops for the Node test harness (no effect in the browser) */
 if(typeof module !== 'undefined' && module.exports){
-  module.exports = { matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct, pctClass: pctClass };
+  module.exports = { matchesQuery: matchesQuery, filterContracts: filterContracts, sortContracts: sortContracts, aggregate: aggregate, distinctSorted: distinctSorted, denom: denom, median: median, fmtMoney: fmtMoney, fmtPct: fmtPct };
 }
 if(typeof document !== 'undefined'){
   if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
